@@ -203,7 +203,7 @@ class Persona extends Model
                 fn($q) => $q->whereMonth('personas.fecha_nacimiento', $filtros['solo_mes'])
             )
 
-            // 5. Filtro ESTA SEMANA
+            // 5. Filtro RANGO DE FECHAS (ESTA SEMANA / PERSONALIZADO)
             ->when(
                 isset($filtros['md_inicio']) && isset($filtros['md_fin']),
                 function ($q) use ($filtros) {

@@ -13,6 +13,7 @@
                     <option value="hoy" selected>Hoy</option>
                     <option value="esta_semana">Esta Semana</option>
                     <option value="este_mes">Este Mes</option>
+                    <option value="este_anio">Este Año</option>
                     <option value="personalizado">Personalizado</option>
                 </select>
             </div>

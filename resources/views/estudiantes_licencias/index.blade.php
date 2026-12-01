@@ -7,10 +7,20 @@
         </h1>
         @can('create', App\Models\EstudianteLicencia::class)
             <button type="button" class="btn btn-success shadow-sm btn-crear" data-bs-toggle="modal"
-            data-bs-target="#modal-formulario">
-            <i class="fa-solid fa-duotone fa-plus me-1"></i>Registrar licencia
-        </button>
+                data-bs-target="#modal-formulario">
+                <i class="fa-solid fa-duotone fa-plus me-1"></i>Registrar licencia
+            </button>
         @endcan
+    </div>
+
+    <div class="alert alert-info border-info border-start border-4 shadow-sm mb-4 d-flex align-items-center" role="alert">
+        <i class="fa-solid fa-duotone fa-circle-info fa-2x me-3"></i>
+        <div>
+            <h5 class="alert-heading fw-bold mb-1">Información del Reporte</h5>
+            <p class="mb-0">
+                Por defecto, se muestran las licencias registradas de los <b>últimos 30 días</b>. Puedes usar los filtros para consultar distintos rangos de fechas.
+            </p>
+        </div>
     </div>
 
     @include('estudiantes_licencias.index_filters')

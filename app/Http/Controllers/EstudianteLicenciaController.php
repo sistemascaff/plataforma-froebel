@@ -67,6 +67,13 @@ class EstudianteLicenciaController extends Controller
                     $filtros['fecha_inicio'] = $now->copy()->startOfMonth()->format('Y-m-d');
                     $filtros['fecha_fin']    = $now->copy()->endOfMonth()->format('Y-m-d');
                     break;
+
+                case 'este_anio':
+                    // Rango del primer al último día del año en curso
+                    $filtros['fecha_inicio'] = $now->copy()->startOfYear()->format('Y-m-d');
+                    $filtros['fecha_fin']    = $now->copy()->endOfYear()->format('Y-m-d');
+                    break;
+
                 case 'personalizado':
                     if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
                         $filtros['fecha_inicio'] = $request->fecha_inicio;

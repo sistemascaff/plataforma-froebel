@@ -299,6 +299,8 @@
             scrollX: true,
         }).buttons().container().appendTo('#dataTable-export-buttons-container');
 
+        vincularSwalCargandoDT($("#dataTable").DataTable());
+
         $("#btn-filtrar").on("click", function(e) {
             e.preventDefault();
             $("#dataTable").DataTable().ajax.reload();

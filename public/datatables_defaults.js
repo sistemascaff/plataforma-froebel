@@ -9,8 +9,8 @@ const dtLanguage = {
         "thousands": ",",
         "lengthMenu": "Mostrar _MENU_ entradas",
         "lengthLabels": {
-			'-1': 'Todo'
-		},
+            '-1': 'Todo'
+        },
         "loadingRecords": "Cargando...",
         "processing": "Procesando...",
         "search": "<i class=\"fa-duotone fa-solid fa-search\"></i> Buscar:",
@@ -157,6 +157,42 @@ const dtDefaults = {
     ...dtGlobalConfig,
     ...dtLanguage
 };
+
+/**
+ * Vincula una animación de carga SweetAlert2 a las peticiones AJAX de una instancia DataTable.
+ * @param {DataTable.Api} tablaInstancia - Instancia devuelta por .DataTable()
+ * @param {string} mensaje - Título personalizado mientras carga
+ */
+function vincularSwalCargandoDT(tablaInstancia, mensaje = 'Cargando registros...') {
+    if (!tablaInstancia) return;
+
+    tablaInstancia.on('preXhr.dt', function () {
+        Swal.fire({
+            theme: localStorage.getItem('theme') || 'dark',
+            title: mensaje,
+            html: 'Por favor, espere un momento mientras se procesa la información.',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+    });
+
+    tablaInstancia.on('xhr.dt', function () {
+        Swal.close();
+    });
+
+    tablaInstancia.on('error.dt', function () {
+        Swal.fire({
+            theme: localStorage.getItem('theme') || 'dark',
+            icon: 'error',
+            title: 'Error al cargar datos',
+            text: 'No se pudo obtener la información del servidor. Intente nuevamente.'
+        });
+    });
+}
 
 // Indicación a DataTable sobre los formatos esperados para reconocer las fechas y horas como date y datetime con moment.js
 DataTable.datetime('DD/MM/YYYY HH:mm:ss');

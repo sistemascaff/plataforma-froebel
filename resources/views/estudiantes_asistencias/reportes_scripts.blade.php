@@ -229,6 +229,14 @@
                 },
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                error: function(xhr, error, thrown) {
+                    Swal.fire({
+                        theme: localStorage.getItem('theme') || 'dark',
+                        icon: 'error',
+                        title: 'Error al cargar datos',
+                        text: 'No se pudo obtener la información del servidor. Intente nuevamente.'
+                    });
                 }
             },
             drawCallback: function(settings) {
@@ -649,6 +657,8 @@
             autoWidth: false,
             scrollX: true,
         });
+        
+        vincularSwalCargandoDT(tablaReportes);
 
         // Sincroniza la visibilidad de columnas según los estados marcados y redibuja todo en cascada
         const aplicarFiltroEstados = () => {
@@ -700,7 +710,41 @@
 
         $("#btn-filtrar").on("click", function(e) {
             e.preventDefault();
-            tablaReportes.ajax.reload();
+
+            const rangoFechas = $('#filter_rango_fechas').val();
+
+            // Si selecciona "Todo" (value = "")
+            if (rangoFechas === "") {
+                Swal.fire({
+                    theme: localStorage.getItem('theme') || 'dark',
+                    title: '¿Desea continuar con la búsqueda?',
+                    html: `
+                        <div class="text-start">
+                            <p class="mb-2">
+                                La opción <b class="text-primary">Todo</b> realizará una búsqueda de <b>todos los registros disponibles</b>, sin aplicar restricciones de fechas.
+                            </p>
+                            <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 py-2 px-3 shadow-sm" role="alert">
+                                <i class="fa-solid fa-duotone fa-gauge-high text-warning-emphasis fs-5 mt-1"></i>
+                                <small class="lh-sm">
+                                    Debido a la cantidad de información que se debe procesar, esta consulta podría <b>tardar más de lo habitual</b> y afectar temporalmente el rendimiento del sistema.
+                                </small>
+                            </div>
+                        </div>
+                    `,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, continuar',
+                    cancelButtonText: 'Cancelar',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        tablaReportes.ajax.reload();
+                    }
+                });
+            } else {
+                // Para cualquier otro rango de fechas, recarga directamente
+                tablaReportes.ajax.reload();
+            }
         });
     });
 </script>

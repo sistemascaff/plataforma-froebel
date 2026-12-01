@@ -88,6 +88,14 @@ class PersonaController extends Controller
 
     public function listar_cumpleanhos(Request $request)
     {
+        $request->validate([
+            'rango_fechas' => 'nullable|in:hoy,esta_semana,este_mes,personalizado',
+            'fecha_inicio' => 'nullable|required_if:rango_fechas,personalizado|date',
+            'fecha_fin'    => 'nullable|required_if:rango_fechas,personalizado|date|after_or_equal:fecha_inicio',
+        ], [
+            'fecha_fin.after_or_equal' => 'La fecha final debe ser mayor o igual a la fecha inicial.',
+        ]);
+
         $filtros = [];
         $now = now();
 
@@ -95,12 +103,10 @@ class PersonaController extends Controller
             $filtros['tipo_perfil'] = $request->tipo_perfil;
         }
 
-        // Array estructurado para añadir 'SOCIO', 'PPFF', etc., en el futuro
         if ($request->boolean('solo_personal')) {
             $filtros['excluir_perfiles'] = ['ESTUDIANTE'];
         }
 
-        // Si no se envía el parámetro o viene vacío ("Todos"), no se asigna filtro de fecha
         $rango_fechas = $request->input('rango_fechas', null);
 
         if (!empty($rango_fechas)) {
@@ -120,6 +126,19 @@ class PersonaController extends Controller
 
                 case 'este_mes':
                     $filtros['solo_mes'] = $now->month;
+                    break;
+
+                case 'personalizado':
+                    if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
+                        $inicio = Carbon::parse($request->fecha_inicio)->startOfDay();
+                        $fin    = Carbon::parse($request->fecha_fin)->startOfDay();
+
+                        // Si el rango abarca 365 días o más, equivale a "Todos"
+                        if ($inicio->diffInDays($fin) < 365) {
+                            $filtros['md_inicio'] = $inicio->format('m-d');
+                            $filtros['md_fin']    = $fin->format('m-d');
+                        }
+                    }
                     break;
             }
         }

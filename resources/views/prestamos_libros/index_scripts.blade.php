@@ -230,6 +230,8 @@
             scrollX: true,
         }).buttons().container().appendTo('#dataTable-export-buttons-container');
 
+        vincularSwalCargandoDT($("#dataTable").DataTable());
+
         function actualizarEstadisticas() {
             // Obtener referencia al DataTable y sus datos
             const dataTable = $("#dataTable").DataTable();

@@ -1,7 +1,6 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const idNivelAsignatura = {{ $lista_asignatura->asignatura->id_nivel }};
-        const idNivelAsignatura = {{ $lista_asignatura->asignatura->id_nivel }};
         const idGestionPeriodo = {{ $lista_asignatura->periodo->id_gestion }};
         const selectHorario = document.getElementById('id_horario_asignatura');
         const switchHorarioNoRegular = document.getElementById('switch_horario_no_regular');

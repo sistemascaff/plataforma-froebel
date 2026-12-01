@@ -360,9 +360,44 @@
             scrollX: true,
         }).buttons().container().appendTo('#dataTable-export-buttons-container');
 
+        vincularSwalCargandoDT($("#dataTable").DataTable());
+
         $("#btn-filtrar").on("click", function(e) {
             e.preventDefault();
-            $("#dataTable").DataTable().ajax.reload();
+            const rangoFechas = $('#filter_rango_fechas').val();
+
+            // Si selecciona "Todo" (value = "")
+            if (rangoFechas === "") {
+                Swal.fire({
+                    theme: localStorage.getItem('theme') || 'dark',
+                    title: '¿Desea continuar con la búsqueda?',
+                    html: `
+                        <div class="text-start">
+                            <p class="mb-2">
+                                La opción <b class="text-primary">Todo</b> realizará una búsqueda de <b>todos los registros disponibles</b>, sin aplicar restricciones de fechas.
+                            </p>
+                            <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 py-2 px-3 shadow-sm" role="alert">
+                                <i class="fa-solid fa-duotone fa-gauge-high text-warning-emphasis fs-5 mt-1"></i>
+                                <small class="lh-sm">
+                                    Debido a la cantidad de información que se debe procesar, esta consulta podría <b>tardar más de lo habitual</b> y afectar temporalmente el rendimiento del sistema.
+                                </small>
+                            </div>
+                        </div>
+                    `,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, continuar',
+                    cancelButtonText: 'Cancelar',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $("#dataTable").DataTable().ajax.reload();
+                    }
+                });
+            } else {
+                // Para cualquier otro rango de fechas, recarga directamente
+                $("#dataTable").DataTable().ajax.reload();
+            }
         });
 
         $(document).on('click', '.btn-crear', function() {
