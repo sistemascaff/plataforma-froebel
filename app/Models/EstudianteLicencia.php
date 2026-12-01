@@ -83,10 +83,8 @@ class EstudianteLicencia extends Model
             )
             ->when(
                 isset($filtros['fecha_inicio']) && isset($filtros['fecha_fin']),
-                fn($q) => $q->whereBetween('estudiantes_licencias.fecha_registro', [
-                    $filtros['fecha_inicio'],
-                    $filtros['fecha_fin']
-                ])
+                fn($q) => $q->whereDate('estudiantes_licencias.fecha_registro', '>=', $filtros['fecha_inicio'])
+                    ->whereDate('estudiantes_licencias.fecha_registro', '<=', $filtros['fecha_fin'])
             )
             // ==========================================
             // FILTROS ACADÉMICOS Y JERÁRQUICOS
