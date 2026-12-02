@@ -213,7 +213,9 @@ Route::middleware(['session.acceso'])->group(function () {
             Route::get('gestiones', 'view_index')->name('gestiones.index');
             Route::get('gestiones/listar', 'listar')->name('gestiones.listar');
             Route::get('gestiones/{gestion}', 'mostrar')->name('gestiones.mostrar');
+            Route::get('gestiones/{gestion}/log_promocion', 'descargar_log_promocion')->name('gestiones.promocion.log');
             Route::post('gestiones', 'create')->name('gestiones.create');
+            Route::post('gestiones/{gestion}/promover-estudiantes', 'promover_estudiantes')->name('gestiones.promover_estudiantes');
             Route::put('gestiones/{gestion}', 'update')->name('gestiones.update');
             Route::patch('gestiones/{gestion}', 'delete')->name('gestiones.delete');
             Route::get('gestiones/{gestion}/detalles', 'view_details')->name('gestiones.detalles');

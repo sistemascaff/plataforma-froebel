@@ -29,17 +29,24 @@ class Gestion extends Model
             ->orderBy('posicion_ordinal', 'asc');
     }
 
-    /* Relación uno a muchos con mallas curriculares */
+    /** Relación uno a muchos con mallas curriculares */
     public function mallas_curriculares()
     {
         return $this->hasMany(MallaCurricular::class, 'id_gestion', 'id_gestion');
     }
 
-    /* Relación uno a muchos con horarios_asignaturas */
+    /** Relación uno a muchos con horarios_asignaturas */
     public function horarios_asignaturas()
     {
         return $this->hasMany(HorarioAsignatura::class, 'id_gestion', 'id_gestion');
     }
+
+    /** Relación con el usuario que realizó la promoción */
+    public function promocion_usuario()
+    {
+        return $this->belongsTo(Usuario::class, 'promocion_realizada_por', 'id_usuario');
+    }
+
 
     /** Relación con atributo de auditoría */
     public function creado()
@@ -84,6 +91,7 @@ class Gestion extends Model
             'periodos:id_periodo,id_gestion,periodo,posicion_ordinal,fecha_inicio,fecha_fin,estado',
             'dimensiones:id_dimension,id_gestion,dimension,posicion_ordinal,puntaje_maximo,tipo_calculo,estado',
 
+            'promocion_usuario:id_usuario,correo',
             'creado:id_usuario,correo',
             'modificado:id_usuario,correo',
             'eliminado:id_usuario,correo'

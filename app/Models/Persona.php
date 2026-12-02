@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Persona extends Model
 {
@@ -76,15 +78,36 @@ class Persona extends Model
         );
     }
 
+    protected function apellidoPaterno(): Attribute
+    {
+        return Attribute::make(
+            set: fn(?string $value) => $value ? Str::squish($value) : null,
+        );
+    }
+
+    protected function apellidoMaterno(): Attribute
+    {
+        return Attribute::make(
+            set: fn(?string $value) => $value ? Str::squish($value) : null,
+        );
+    }
+
+    protected function nombres(): Attribute
+    {
+        return Attribute::make(
+            set: fn(?string $value) => $value ? Str::squish($value) : null,
+        );
+    }
+
     // Accessor de Laravel para mostrar el nombre completo en orden nombres - apellidos.
     public function getNombresApellidosAttribute()
     {
-        return trim("{$this->nombres} {$this->apellido_paterno} {$this->apellido_materno}");
+        return Str::squish("{$this->nombres} {$this->apellido_paterno} {$this->apellido_materno}");
     }
 
     public function getApellidosNombresAttribute()
     {
-        return trim("{$this->apellido_paterno} {$this->apellido_materno} {$this->nombres}");
+        return Str::squish("{$this->apellido_paterno} {$this->apellido_materno} {$this->nombres}");
     }
 
     public function get_personal()
