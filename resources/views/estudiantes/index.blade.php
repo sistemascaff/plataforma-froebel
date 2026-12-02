@@ -30,9 +30,21 @@
             </button>
         </li>
         <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold text-info" data-bs-toggle="tab" data-bs-target="#tab-niveles-por-sexo" type="button"
+                role="tab">
+                <i class="fa-solid fa-stairs me-1"></i>Por Nivel y Sexo
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
             <button class="nav-link fw-bold text-info" data-bs-toggle="tab" data-bs-target="#tab-cursos" type="button"
                 role="tab">
                 <i class="fa-solid fa-chalkboard-user me-1"></i>Por Curso
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold text-info" data-bs-toggle="tab" data-bs-target="#tab-cursos-por-sexo" type="button"
+                role="tab">
+                <i class="fa-solid fa-chalkboard-user me-1"></i>Por Curso y Sexo
             </button>
         </li>
     </ul>
@@ -67,13 +79,26 @@
             </div>
         </div>
 
-        <!-- TAB 3: GRÁFICO DE CURSOS -->
+        <!-- TAB 3: GRÁFICO DE NIVELES POR SEXO -->
+        <div class="tab-pane fade" id="tab-niveles-por-sexo" role="tabpanel">
+            <div style="position: relative; height: 350px; width: 100%;">
+                <canvas id="chart-niveles-por-sexo"></canvas>
+            </div>
+        </div>
+
+        <!-- TAB 4: GRÁFICO DE CURSOS -->
         <div class="tab-pane fade" id="tab-cursos" role="tabpanel">
             <div style="position: relative; height: 350px; width: 100%;">
                 <canvas id="chart-cursos"></canvas>
             </div>
         </div>
 
+        <!-- TAB 5: GRÁFICO DE CURSOS POR SEXO -->
+        <div class="tab-pane fade" id="tab-cursos-por-sexo" role="tabpanel">
+            <div style="position: relative; height: 350px; width: 100%;">
+                <canvas id="chart-cursos-por-sexo"></canvas>
+            </div>
+        </div>
     </div>
 
     <div class="card shadow-sm mb-4">

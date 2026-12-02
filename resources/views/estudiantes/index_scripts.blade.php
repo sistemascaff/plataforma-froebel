@@ -8,7 +8,7 @@
     const URL_BASE = "{{ URL::to('/') }}";
 
     // Variables globales para gráficos
-    let chartNiveles, chartCursos;
+    let chartNiveles, chartNivelesPorSexo, chartCursos, chartCursosPorSexo;
 
     $(document).ready(function() {
         $('#filter_id_grado, #filter_id_curso').select2({
@@ -66,6 +66,7 @@
                 // 1. Agrupación matemática y extracción de pos_ordinales
                 filteredData.forEach(row => {
                     kpiTotal++;
+                    let sexo = row.persona?.sexo;
 
                     // --- Manejo del Nivel ---
                     let nivelStr = row.curso?.grado?.nivel?.nivel || 'Sin Nivel';
@@ -74,27 +75,40 @@
                     if (!objNiveles[nivelStr]) {
                         objNiveles[nivelStr] = {
                             count: 0,
+                            masculino: 0,
+                            femenino: 0,
                             ordinal: nivelOrdinal
                         };
                     }
                     objNiveles[nivelStr].count++;
+                    if (sexo === 'M') {
+                        objNiveles[nivelStr].masculino++;
+                    } else if (sexo === 'F') {
+                        objNiveles[nivelStr].femenino++;
+                    }
 
                     // --- Manejo del Curso ---
                     let cursoStr = row.curso?.curso ? window.Helpers.abreviarCurso(row.curso
                         ?.curso) : 'Desconocido';
                     let gradoOrdinal = row.curso?.grado?.posicion_ordinal || 0;
 
-                    // Llave de ordenamiento: Nivel -> Grado -> Nombre de curso
                     let cursoOrdinalKey =
                         `${String(nivelOrdinal).padStart(3, '0')}-${String(gradoOrdinal).padStart(3, '0')}-${cursoStr}`;
 
                     if (!objCursos[cursoStr]) {
                         objCursos[cursoStr] = {
                             count: 0,
+                            masculino: 0,
+                            femenino: 0,
                             sortKey: cursoOrdinalKey
                         };
                     }
                     objCursos[cursoStr].count++;
+                    if (sexo === 'M') {
+                        objCursos[cursoStr].masculino++;
+                    } else if (sexo === 'F') {
+                        objCursos[cursoStr].femenino++;
+                    }
                 });
 
                 // 2. Ordenamiento Ascendente
@@ -142,7 +156,32 @@
                     options: ChartDefaults.getBarOptions()
                 });
 
-                // 5. Renderizar Gráfico de Cursos
+                // 5. Renderizar Gráfico de Niveles por Sexo (Barras agrupadas)
+                chartNivelesPorSexo = initOrUpdateChart(chartNivelesPorSexo,
+                    'chart-niveles-por-sexo', {
+                        type: 'bar',
+                        data: {
+                            labels: sortedNiveles.map(e => e[0]),
+                            datasets: [{
+                                    label: 'MASCULINO',
+                                    data: sortedNiveles.map(e => e[1].masculino),
+                                    backgroundColor: chartPalettes.ui.primary,
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: 'FEMENINO',
+                                    data: sortedNiveles.map(e => e[1].femenino),
+                                    backgroundColor: '#d63384', // Rosa (Bootstrap Pink)
+                                    borderRadius: 4
+                                }
+                            ]
+                        },
+                        options: ChartDefaults.getBarOptions({
+                            showLegend: true
+                        })
+                    });
+
+                // 6. Renderizar Gráfico de Cursos
                 chartCursos = initOrUpdateChart(chartCursos, 'chart-cursos', {
                     type: 'bar',
                     data: {
@@ -156,6 +195,32 @@
                     },
                     options: ChartDefaults.getBarOptions()
                 });
+
+                // 7. Renderizar Gráfico de Cursos por Sexo (Barras agrupadas)
+                chartCursosPorSexo = initOrUpdateChart(chartCursosPorSexo,
+                    'chart-cursos-por-sexo', {
+                        type: 'bar',
+                        data: {
+                            labels: sortedCursos.map(e => e[0].length > 15 ? e[0].substring(0,
+                                15) + '...' : e[0]),
+                            datasets: [{
+                                    label: 'MASCULINO',
+                                    data: sortedCursos.map(e => e[1].masculino),
+                                    backgroundColor: chartPalettes.ui.primary,
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: 'FEMENINO',
+                                    data: sortedCursos.map(e => e[1].femenino),
+                                    backgroundColor: '#d63384', // Rosa (Bootstrap Pink)
+                                    borderRadius: 4
+                                }
+                            ]
+                        },
+                        options: ChartDefaults.getBarOptions({
+                            showLegend: true
+                        })
+                    });
             },
             columns: [{
                     data: null,
