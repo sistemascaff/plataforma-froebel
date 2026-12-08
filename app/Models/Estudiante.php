@@ -107,6 +107,7 @@ class Estudiante extends Model
             ->orderBy('grados.posicion_ordinal', 'ASC')
             ->orderBy('cursos.curso', 'ASC')
             ->orderBy('personas.apellido_paterno', 'ASC')
+            ->orderBy('personas.apellido_materno', 'ASC')
             ->orderBy('personas.nombres', 'ASC')
             ->get();
     }
@@ -154,6 +155,7 @@ class Estudiante extends Model
             ->orderBy('grados.posicion_ordinal', 'ASC')
             ->orderBy('cursos.curso', 'ASC')
             ->orderBy('personas.apellido_paterno', 'ASC')
+            ->orderBy('personas.apellido_materno', 'ASC')
             ->orderBy('personas.nombres', 'ASC')
             ->get();
     }
@@ -175,6 +177,7 @@ class Estudiante extends Model
             ->orderBy('grados.posicion_ordinal', 'ASC')
             ->orderBy('cursos.curso', 'ASC')
             ->orderBy('personas.apellido_paterno', 'ASC')
+            ->orderBy('personas.apellido_materno', 'ASC')
             ->orderBy('personas.nombres', 'ASC')
             ->get();
     }
