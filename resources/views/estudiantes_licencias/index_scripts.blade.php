@@ -23,7 +23,7 @@
                 return opcion.text;
             }
 
-            return $(`<span><span class="badge bg-info text-dark">${curso}</span> ${nombre}</span>`);
+            return $(`<b><span class="badge bg-info text-dark">${curso}</span> ${nombre}</b>`);
         }
 
         $('#filter_id_grado, #filter_id_curso, .select2').each(function() {

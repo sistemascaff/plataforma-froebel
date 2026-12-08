@@ -67,14 +67,10 @@ class EstudianteValidation extends FormRequest
             'salud_alergias'            => ['nullable', 'string', 'max:45'],
             'salud_datos'               => ['nullable', 'string'],
 
-            // --- Usuario ---
-            'correo'                    => ['required', 'email', 'max:60', $correoUnico],
-            'contrasenha'               => $isUpdate
-                ? ['nullable', 'string', 'min:8', 'max:60']
-                : ['required', 'string', 'min:8', 'max:60'],
-            'confirmar_contrasenha'     => $isUpdate
-                ? ['nullable', 'string', 'same:contrasenha']
-                : ['required', 'string', 'same:contrasenha'],
+            // --- Usuario (Opcional en registro inicial; obligatorio confirmar si se ingresa contraseña) ---
+            'correo'                    => ['nullable', 'email', 'max:60', $correoUnico],
+            'contrasenha'               => ['nullable', 'string', 'min:8', 'max:60'],
+            'confirmar_contrasenha'     => ['nullable', 'required_with:contrasenha', 'string', 'same:contrasenha'],
             'foto_perfil'               => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
@@ -126,6 +122,7 @@ class EstudianteValidation extends FormRequest
             'contrasenha.max'                   => 'La contraseña no puede superar los 60 caracteres.',
             'confirmar_contrasenha.required'    => 'La confirmación de contraseña es obligatoria.',
             'confirmar_contrasenha.same'        => 'Las contraseñas no coinciden.',
+            'confirmar_contrasenha.required_with' => 'Debe confirmar la contraseña ingresada.',
             'foto_perfil.image'                 => 'El archivo debe ser una imagen.',
             'foto_perfil.mimes'                 => 'La imagen debe ser de tipo JPG, PNG o WEBP.',
             'foto_perfil.max'                   => 'La imagen no puede superar los 2 MB.',

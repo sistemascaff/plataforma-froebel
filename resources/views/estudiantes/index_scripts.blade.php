@@ -240,7 +240,7 @@
 
                         let botones = `<div class="btn-group" role="group">`;
 
-                        if (PUEDE_CREAR_LICENCIAS) {
+                        if (PUEDE_CREAR_LICENCIAS && row.estado == 1) {
                             botones += `
                             <a class="btn btn-info btn-sm" href="${url_licencia}" target="_blank" rel="noopener noreferrer"
                                 data-toggle="tooltip" title="Registrar licencia">
@@ -348,7 +348,11 @@
                     visible: ES_ADMINISTRADOR,
                 },
                 {
-                    data: "persona.usuario.correo"
+                    data: "persona.usuario.correo",
+                    render: function(data) {
+                        return data ? data :
+                            '<span class="badge bg-warning text-dark">Sin correo asignado</span>';
+                    }
                 },
                 {
                     data: "persona.usuario.contrasenha_descifrada",
@@ -503,9 +507,9 @@
             $('#preview_foto_perfil').attr('src', '#').hide();
             form.find('input[name="foto_perfil"]').val('');
             form.find('input[name="correo"]').val('');
-            form.find('input[name="contrasenha"]').val('').attr('required', true);
-            form.find('input[name="confirmar_contrasenha"]').val('').attr('required', true);
-            $('#label-contrasenha-requerida, #label-confirmar-requerida').show();
+            form.find('input[name="contrasenha"]').val('').removeAttr('required');
+            form.find('input[name="confirmar_contrasenha"]').val('').removeAttr('required');
+            $('#label-contrasenha-requerida, #label-confirmar-requerida').hide();
 
             // Datos del estudiante
             form.find('select[name="id_curso"]').val('');
@@ -607,16 +611,18 @@
                 processData: false,
                 contentType: false,
                 success: function(response) {
+                    $('#modal-formulario').modal('hide');
+                    btn.prop('disabled', false);
+                    btn.html('<i class="fa-solid fa-duotone fa-save me-1"></i>Guardar');
+
                     Swal.fire({
                         theme: localStorage.getItem('theme') || 'dark',
                         title: 'Éxito',
                         text: response.message,
                         icon: 'success'
+                    }).then(() => {
+                        $('#dataTable').DataTable().ajax.reload(null, false);
                     });
-                    $('#modal-formulario').modal('hide');
-                    $('#dataTable').DataTable().ajax.reload();
-                    btn.prop('disabled', false);
-                    btn.html('<i class="fa-solid fa-duotone fa-save me-1"></i>Guardar');
                 },
                 error: function(xhr) {
                     let respuesta = {};
@@ -686,8 +692,10 @@
                                 title: 'Actualizado',
                                 text: response.message,
                                 icon: 'success'
+                            }).then(() => {
+                                $('#dataTable').DataTable().ajax.reload(
+                                    null, false);
                             });
-                            $('#dataTable').DataTable().ajax.reload();
                         },
                         error: function() {
                             Swal.fire({

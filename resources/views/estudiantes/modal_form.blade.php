@@ -34,7 +34,7 @@
                                         materno</label>
                                     <input type="text" class="form-control" id="apellido_materno"
                                         name="apellido_materno" maxlength="50">
-                                </div>                                
+                                </div>
                                 <div class="col-md-4">
                                     <label for="nombres" class="form-label fw-semibold">Nombres <span
                                             class="text-danger">*</span></label>
@@ -120,24 +120,22 @@
                                 <div class="col-md-8">
                                     <div class="row g-3">
                                         <div class="col-12">
-                                            <label for="correo" class="form-label fw-semibold">Correo electrónico
-                                                <span class="text-danger">*</span></label>
+                                            <label for="correo" class="form-label fw-semibold">Correo
+                                                electrónico</label>
                                             <input type="email" class="form-control" id="correo" name="correo"
-                                                maxlength="60" required>
+                                                maxlength="60"
+                                                placeholder="Opcional al registrar (asignado por Sistemas)">
                                         </div>
                                         <div class="col-md-6">
-                                            <label for="contrasenha" class="form-label fw-semibold">Contraseña <span
-                                                    class="text-danger"
-                                                    id="label-contrasenha-requerida">*</span></label>
+                                            <label for="contrasenha" class="form-label fw-semibold">Contraseña</label>
                                             <input type="password" class="form-control" id="contrasenha"
                                                 name="contrasenha">
-                                            <small class="text-muted">Dejar vacío para no cambiar (al editar)</small>
+                                            <small class="text-muted">Opcional al registrar; dejar vacío para no
+                                                cambiar al editar</small>
                                         </div>
                                         <div class="col-md-6">
                                             <label for="confirmar_contrasenha"
-                                                class="form-label fw-semibold">Confirmar contraseña <span
-                                                    class="text-danger"
-                                                    id="label-confirmar-requerida">*</span></label>
+                                                class="form-label fw-semibold">Confirmar contraseña</label>
                                             <input type="password" class="form-control" id="confirmar_contrasenha"
                                                 name="confirmar_contrasenha">
                                         </div>

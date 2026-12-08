@@ -160,23 +160,27 @@ class EstudianteController extends Controller
             $estudiante = new Estudiante();
             $estudiante->id_persona = $persona->id_persona;
             $estudiante->id_curso = $request->id_curso;
-            $estudiante->nacimiento_pais = $request->nacimiento_pais;
-            $estudiante->nacimiento_departamento = $request->nacimiento_departamento;
-            $estudiante->nacimiento_provincia = $request->nacimiento_provincia;
-            $estudiante->nacimiento_localidad = $request->nacimiento_localidad;
-            $estudiante->salud_tipo_sangre = $request->salud_tipo_sangre;
-            $estudiante->salud_alergias = $request->salud_alergias;
-            $estudiante->salud_datos = $request->salud_datos;
+            $estudiante->nacimiento_pais = $request->nacimiento_pais ?? '';
+            $estudiante->nacimiento_departamento = $request->nacimiento_departamento ?? '';
+            $estudiante->nacimiento_provincia = $request->nacimiento_provincia ?? '';
+            $estudiante->nacimiento_localidad = $request->nacimiento_localidad ?? '';
+            $estudiante->salud_tipo_sangre = $request->salud_tipo_sangre ?? '';
+            $estudiante->salud_alergias = $request->salud_alergias ?? '';
+            $estudiante->salud_datos = $request->salud_datos ?? '';
             $estudiante->creado_por = auth()->id();
             $estudiante->ip = $request->ip();
             $estudiante->dispositivo = $request->userAgent();
             $estudiante->save();
 
             // 3. Crear el usuario vinculado a la persona
+            $correo = trim((string) ($request->correo ?? ''));
+            $contrasenha = (string) ($request->contrasenha ?? '');
+
             $usuario = new Usuario();
             $usuario->id_persona = $persona->id_persona;
-            $usuario->correo = $request->correo ?? '';
-            $usuario->contrasenha = $request->contrasenha ? helper_encrypt($request->contrasenha) : '';
+            $usuario->correo = $correo;
+            $usuario->contrasenha = $contrasenha !== '' ? helper_encrypt($contrasenha) : '';
+            $usuario->tiene_acceso = ($correo !== '' && $contrasenha !== '') ? '1' : '0';
 
             // Si se sube una foto de perfil, se guarda el nombre del archivo en el campo correspondiente
             if ($request->hasFile('foto_perfil')) {
@@ -273,12 +277,21 @@ class EstudianteController extends Controller
 
             // 3. Actualizar el usuario vinculado
             $usuario = (new Usuario())->get_usuario_desde_persona($persona->id_persona);
-            $usuario->correo = $request->correo ?? $usuario->correo; // Mantiene el correo actual si no viene en el request
+
+            if ($request->filled('correo')) {
+                $usuario->correo = trim($request->correo);
+            } elseif ($request->has('correo') && is_null($request->correo)) {
+                $usuario->correo = '';
+            }
 
             // Solo actualizamos la contraseña si el usuario escribió una nueva
             if ($request->filled('contrasenha')) {
                 $usuario->contrasenha = helper_encrypt($request->contrasenha);
             }
+
+            // Habilitar acceso automáticamente si el estudiante está activo y ya cuenta con correo y contraseña
+            $tieneCredencialesCompletas = trim((string) $usuario->correo) !== '' && trim((string) $usuario->contrasenha) !== '';
+            $usuario->tiene_acceso = ($estudiante->estado == '1' && $tieneCredencialesCompletas) ? '1' : '0';
 
             // Si se sube una nueva foto de perfil
             if ($request->hasFile('foto_perfil')) {
@@ -321,6 +334,8 @@ class EstudianteController extends Controller
             $usuario->save();
 
             DB::commit();
+
+            Cache::forget('acceso_usuario_' . $usuario->id_usuario);
 
             return response()->json([
                 'success' => true,

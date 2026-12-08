@@ -412,7 +412,7 @@ class Estudiante extends Model
                 // Registrar únicamente a los activos en el log antes del UPDATE
                 foreach ($estudiantesActivosCurso as $est) {
                     $nombreRaw = $est->persona?->apellidos_nombres ?? "ESTUDIANTE ID {$est->id_estudiante}";
-                    $nombre = Str::squish($nombreRaw); // Convierte "SALAZAR  QUIROZ VALENTINA" en "SALAZAR QUIROZ VALENTINA"
+                    $nombre = Str::squish($nombreRaw); // Convierte espacios múltiples en uno solo y elimina espacios al inicio y final
 
                     if ($item['es_egreso']) {
                         $lineasLog[] = "{$nombre} — Egresado y archivado desde {$item['curso_origen']}";
