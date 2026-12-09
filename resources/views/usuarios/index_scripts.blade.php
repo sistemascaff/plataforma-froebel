@@ -188,7 +188,7 @@
                                         data-id="${row.id_usuario}" data-estado="${row.estado}"
                                         data-nombre="${row.persona.nombres_apellidos}"
                                         data-tipo-perfil="${TIPO_PERFIL}"
-                                        data-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Activar'}">
+                                        data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Activar'}">
                                     <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
                                 </button>
                             </div>`;

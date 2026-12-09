@@ -265,7 +265,7 @@
                                             <div class="d-flex justify-content-between align-items-center">
                                                 <div>
                                                     {{ $estudiante->persona->apellidos_nombres }}
-                                                    <span class="badge bg-secondary ms-2 curso"
+                                                    <span class="badge bg-secondary ms-2 curso" data-bs-toggle="tooltip" data-bs-placement="right"
                                                         title="{{ $estudiante->curso->curso }}">
                                                         {{ helper_abreviar_curso($estudiante->curso->curso) }}
                                                     </span>
@@ -274,7 +274,7 @@
                                                 <button type="button"
                                                     class="btn btn-primary btn-sm shadow-sm btn-historial ms-2"
                                                     data-id="{{ $estudiante->id_estudiante }}"
-                                                    title="Ver últimas 30 asistencias">
+                                                    title="Ver últimas 50 asistencias" data-bs-toggle="tooltip">
                                                     <i class="fa-solid fa-duotone fa-clock-rotate-left"></i>
                                                 </button>
                                             </div>
@@ -383,7 +383,7 @@
                                                             {{ $esModoOtrosInicial ? 'disabled' : '' }}
                                                             data-index="{{ $index }}">
                                                         <label class="btn btn-outline-success"
-                                                            for="presente_{{ $index }}"
+                                                            for="presente_{{ $index }}" data-bs-toggle="tooltip"
                                                             title="Marcar como presente"><i
                                                                 class="fa fa-solid fa-duotone fa-check-circle"></i></label>
 
@@ -395,7 +395,7 @@
                                                             {{ $esModoOtrosInicial ? 'disabled' : '' }}
                                                             data-index="{{ $index }}">
                                                         <label class="btn btn-outline-warning"
-                                                            for="atraso_{{ $index }}"
+                                                            for="atraso_{{ $index }}" data-bs-toggle="tooltip"
                                                             title="Marcar como atraso"><i
                                                                 class="fa fa-solid fa-duotone fa-hourglass-half"></i></label>
 
@@ -407,7 +407,8 @@
                                                             {{ $esModoOtrosInicial ? 'disabled' : '' }}
                                                             data-index="{{ $index }}">
                                                         <label class="btn btn-outline-danger"
-                                                            for="falta_{{ $index }}" title="Marcar como falta"><i
+                                                            for="falta_{{ $index }}" data-bs-toggle="tooltip"
+                                                            title="Marcar como falta"><i
                                                                 class="fa fa-solid fa-duotone fa-times-circle"></i></label>
 
                                                         <!-- PERMISO -->
@@ -418,7 +419,7 @@
                                                             {{ $esModoOtrosInicial ? 'disabled' : '' }}
                                                             data-index="{{ $index }}">
                                                         <label class="btn btn-outline-primary"
-                                                            for="permiso_{{ $index }}"
+                                                            for="permiso_{{ $index }}" data-bs-toggle="tooltip"
                                                             title="Marcar como permiso"><i
                                                                 class="fa fa-solid fa-duotone fa-file-signature"></i></label>
                                                     </div>
@@ -431,6 +432,7 @@
                                                         max="60"
                                                         value="{{ !$esModoOtrosInicial && $tipoActual === 'ATRASO' ? $tiempoAtrasoActual : '' }}"
                                                         placeholder="Min." title="Minutos de atraso"
+                                                        data-bs-toggle="tooltip"
                                                         style="display: {{ !$esModoOtrosInicial && $tipoActual === 'ATRASO' ? 'block' : 'none' }}; width: 70px;"
                                                         {{ !$esModoOtrosInicial && $tipoActual === 'ATRASO' ? 'required' : '' }}>
 
@@ -442,6 +444,8 @@
                                                         value="{{ !$esModoOtrosInicial && $tipoActual === 'PERMISO' ? $justificacionPermisoActual : '' }}"
                                                         placeholder="Motivo del permiso..."
                                                         title="Justificación del permiso (Máx. 100 caracteres)"
+                                                        data-bs-toggle="tooltip"
+                                                        data-bs-placement="left"
                                                         style="display: {{ !$esModoOtrosInicial && $tipoActual === 'PERMISO' ? 'block' : 'none' }}; width: 170px;"
                                                         {{ !$esModoOtrosInicial && $tipoActual === 'PERMISO' ? 'required' : '' }}>
                                                 </div>

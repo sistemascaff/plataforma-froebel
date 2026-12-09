@@ -220,7 +220,7 @@
                                     <div class="btn-group" role="group">
                                         <a class="btn btn-info btn-sm"
                                             href="{{ route('listas_asignaturas.detalles', $lista_asignatura->id_lista_asignatura) }}"
-                                            target="_blank" rel="noopener noreferrer" data-toggle="tooltip"
+                                            target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip"
                                             title="Detalles">
                                             <i class="fa-duotone fa-solid fa-eye"></i>
                                         </a>

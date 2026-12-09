@@ -266,7 +266,7 @@
                                                 data-id="${row.id_libro}" 
                                                 data-codigo="${row.codigo}" 
                                                 data-titulo="${tituloEscapado}" 
-                                                data-toggle="tooltip" 
+                                                data-bs-toggle="tooltip" 
                                                 title="Agregar">
                                             <i class="fa fa-plus"></i>
                                         </button>
@@ -325,7 +325,7 @@
                         <td class="titulo">${titulo}</td>
                         <td>
                             <button type="button" class="btn btn-danger btn-sm btn-remover" 
-                                    data-id="${id}" data-toggle="tooltip" title="Remover">
+                                    data-id="${id}" data-bs-toggle="tooltip" title="Remover">
                                 <i class="fa fa-trash"></i>
                             </button>
                         </td>

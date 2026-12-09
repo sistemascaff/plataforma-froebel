@@ -122,16 +122,16 @@
                         return `
                             <div class="btn-group" role="group" aria-label="Acciones">
                                 <a class="btn btn-info btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer"
-                                    data-toggle="tooltip" title="Detalles">
+                                    data-bs-toggle="tooltip" title="Detalles">
                                     <i class="fa-duotone fa-solid fa-eye"></i>
                                 </a>
                                 <button type="button" class="btn btn-warning btn-sm btn-editar" 
-                                    data-id="${row.id_grado}" data-toggle="tooltip" title="Editar">
+                                    data-id="${row.id_grado}" data-bs-toggle="tooltip" title="Editar">
                                     <i class="fa-duotone fa-solid fa-edit"></i>
                                 </button>
                                 <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado" 
                                     data-id="${row.id_grado}" data-estado="${row.estado}" data-nombre="${row.grado}" 
-                                    data-toggle="tooltip" title="${row.estado == 1 ? 'Deshabilitar' : 'Habilitar'}">
+                                    data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Deshabilitar' : 'Habilitar'}">
                                     <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
                                 </button>
                             </div>

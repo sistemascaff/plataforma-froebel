@@ -104,16 +104,16 @@
                         return `
                             <div class="btn-group" role="group" aria-label="Acciones">
                                 <button type="button" class="btn btn-success btn-sm btn-clonar" 
-                                        data-id="${row.id_dimension}" data-toggle="tooltip" title="Clonar propiedades">
+                                        data-id="${row.id_dimension}" data-bs-toggle="tooltip" title="Clonar propiedades">
                                     <i class="fa-duotone fa-solid fa-clone"></i>
                                 </button>
                                 <button type="button" class="btn btn-warning btn-sm btn-editar" 
-                                    data-id="${row.id_dimension}" data-toggle="tooltip" title="Editar">
+                                    data-id="${row.id_dimension}" data-bs-toggle="tooltip" title="Editar">
                                     <i class="fa-duotone fa-solid fa-edit"></i>
                                 </button>
                                 <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado" 
                                     data-id="${row.id_dimension}" data-estado="${row.estado}" data-nombre="${row.dimension}" 
-                                    data-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Desarchivar'}">
+                                    data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Desarchivar'}">
                                     <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
                                 </button>
                             </div>

@@ -243,7 +243,7 @@
                         if (PUEDE_CREAR_LICENCIAS && row.estado == 1) {
                             botones += `
                             <a class="btn btn-info btn-sm" href="${url_licencia}" target="_blank" rel="noopener noreferrer"
-                                data-toggle="tooltip" title="Registrar licencia">
+                                data-bs-toggle="tooltip" title="Registrar licencia">
                                 <i class="fa-duotone fa-solid fa-file-medical me-1"></i>Crear licencia
                             </a>`;
                         }
@@ -251,14 +251,14 @@
                         // El botón de detalles suele ser público/accesible por defecto
                         botones += `
                             <a class="btn btn-primary btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer"
-                                data-toggle="tooltip" title="Detalles">
+                                data-bs-toggle="tooltip" title="Detalles">
                                 <i class="fa-duotone fa-solid fa-list me-1"></i>Detalles
                             </a>`;
 
                         if (PUEDE_EDITAR) {
                             botones += `
                             <button type="button" class="btn btn-warning btn-sm btn-editar"
-                                    data-id="${row.id_estudiante}" data-toggle="tooltip" title="Editar">
+                                    data-id="${row.id_estudiante}" data-bs-toggle="tooltip" title="Editar">
                                 <i class="fa-duotone fa-solid fa-edit me-1"></i>Editar
                             </button>`;
                         }
@@ -272,7 +272,7 @@
                             <button type="button" class="btn btn-${colorBtn} btn-sm btn-cambiar-estado"
                                     data-id="${row.id_estudiante}" data-estado="${row.estado}"
                                     data-nombre="${row.persona.apellidos_nombres}"
-                                    data-toggle="tooltip" title="${titleBtn}">
+                                    data-bs-toggle="tooltip" title="${titleBtn}">
                                 <i class="fa-duotone fa-solid fa-toggle-${iconBtn} me-1"></i>${titleBtn}
                             </button>`;
                         }

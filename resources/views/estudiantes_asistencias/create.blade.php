@@ -226,7 +226,7 @@
                                             <div class="d-flex justify-content-between align-items-center">
                                                 <div>
                                                     {{ $estudiante->persona->apellidos_nombres }}
-                                                    <span class="badge bg-secondary ms-2 curso"
+                                                    <span class="badge bg-secondary ms-2 curso" data-bs-toggle="tooltip" data-bs-placement="right"
                                                         title="{{ $estudiante->curso->curso }}">
                                                         {{ helper_abreviar_curso($estudiante->curso->curso) }}
                                                     </span>
@@ -235,7 +235,7 @@
                                                 <button type="button"
                                                     class="btn btn-primary btn-sm shadow-sm btn-historial ms-2"
                                                     data-id="{{ $estudiante->id_estudiante }}"
-                                                    title="Ver últimas 30 asistencias">
+                                                    title="Ver últimas 50 asistencias" data-bs-toggle="tooltip">
                                                     <i class="fa-solid fa-duotone fa-clock-rotate-left"></i>
                                                 </button>
                                             </div>
@@ -317,7 +317,7 @@
                                                             id="presente_{{ $index }}" value="PRESENTE" required
                                                             checked data-index="{{ $index }}">
                                                         <label class="btn btn-outline-success"
-                                                            for="presente_{{ $index }}"
+                                                            for="presente_{{ $index }}" data-bs-toggle="tooltip"
                                                             title="Marcar como presente"><i
                                                                 class="fa fa-solid fa-duotone fa-check-circle"></i></label>
 
@@ -327,7 +327,7 @@
                                                             id="atraso_{{ $index }}" value="ATRASO" required
                                                             data-index="{{ $index }}">
                                                         <label class="btn btn-outline-warning"
-                                                            for="atraso_{{ $index }}"
+                                                            for="atraso_{{ $index }}" data-bs-toggle="tooltip"
                                                             title="Marcar como atraso"><i
                                                                 class="fa fa-solid fa-duotone fa-hourglass-half"></i></label>
 
@@ -337,7 +337,8 @@
                                                             id="falta_{{ $index }}" value="FALTA" required
                                                             data-index="{{ $index }}">
                                                         <label class="btn btn-outline-danger"
-                                                            for="falta_{{ $index }}" title="Marcar como falta"><i
+                                                            for="falta_{{ $index }}" data-bs-toggle="tooltip"
+                                                            title="Marcar como falta"><i
                                                                 class="fa fa-solid fa-duotone fa-times-circle"></i></label>
 
                                                         <!-- PERMISO -->
@@ -346,7 +347,7 @@
                                                             id="permiso_{{ $index }}" value="PERMISO" required
                                                             data-index="{{ $index }}">
                                                         <label class="btn btn-outline-primary"
-                                                            for="permiso_{{ $index }}"
+                                                            for="permiso_{{ $index }}" data-bs-toggle="tooltip"
                                                             title="Marcar como permiso"><i
                                                                 class="fa fa-solid fa-duotone fa-file-signature"></i></label>
                                                     </div>
@@ -356,7 +357,7 @@
                                                         class="form-control form-control-sm shadow-sm input-tiempo-atraso"
                                                         name="estudiantes[{{ $index }}][tiempo_atraso]"
                                                         id="tiempo_atraso_{{ $index }}" min="1"
-                                                        max="60" placeholder="Min." title="Minutos de atraso"
+                                                        max="60" placeholder="Min." title="Minutos de atraso" data-bs-toggle="tooltip"
                                                         style="display: none; width: 70px;">
 
                                                     <!-- Campo de Justificación de Permiso (Oculto por defecto) -->
@@ -366,6 +367,8 @@
                                                         id="justificacion_permiso_{{ $index }}" maxlength="100"
                                                         placeholder="Motivo del permiso..."
                                                         title="Justificación del permiso (Máx. 100 caracteres)"
+                                                        data-bs-toggle="tooltip"
+                                                        data-bs-placement="left"
                                                         style="display: none; width: 170px;">
                                                 </div>
 

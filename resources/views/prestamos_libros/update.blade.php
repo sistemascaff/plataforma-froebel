@@ -116,7 +116,7 @@
                                 <td class="align-middle text-center">
                                     @if ($prestamo_libro->estado != 0)
                                         @if ($libro->pivot->fecha_retorno == null)
-                                            <button type="button" class="btn btn-danger btn-sm btn-remover" data-id="{{ $libro->id_libro }}" data-toggle="tooltip" title="Remover">
+                                            <button type="button" class="btn btn-danger btn-sm btn-remover" data-id="{{ $libro->id_libro }}" data-bs-toggle="tooltip" title="Remover">
                                                 <i class="fa fa-trash"></i>
                                             </button>
                                         @else

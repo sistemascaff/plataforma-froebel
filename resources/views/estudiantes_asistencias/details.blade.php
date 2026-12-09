@@ -330,7 +330,7 @@
                                 </td>
                                 <td class="text-center align-middle">
                                     <span class="badge bg-secondary curso"
-                                        title="{{ $detalle->estudiante->curso->curso }}">
+                                        title="{{ $detalle->estudiante->curso->curso }}" data-bs-toggle="tooltip" data-bs-placement="left">
                                         {{ helper_abreviar_curso($detalle->estudiante->curso->curso) }}
                                     </span>
                                 </td>

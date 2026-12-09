@@ -56,7 +56,7 @@
                         const url_detalles = "{{ route('asignaturas.detalles', ':id') }}"
                             .replace(':id', row.id_asignatura);
                         return `
-                            <a class="fw-bold" href="${url_detalles}">
+                            <a class="fw-semibold text-decoration-none" href="${url_detalles}">
                                 ${data}
                             </a>`;
                     }
@@ -190,14 +190,14 @@
                         let botones = `<div class="btn-group" role="group">`;
 
                         botones += `
-                            <a class="btn btn-primary btn-sm" href="${url_detalles}" data-toggle="tooltip" title="Detalles">
+                            <a class="btn btn-primary btn-sm" href="${url_detalles}" data-bs-toggle="tooltip" title="Detalles">
                                 <i class="fa-duotone fa-solid fa-list me-1"></i>Ver detalles
                             </a>`;
 
                         if (PUEDE_EDITAR) {
                             botones += `
                                 <button type="button" class="btn btn-warning btn-sm btn-editar" 
-                                        data-id="${row.id_asignatura}" data-toggle="tooltip" title="Editar">
+                                        data-id="${row.id_asignatura}" data-bs-toggle="tooltip" title="Editar">
                                     <i class="fa-duotone fa-solid fa-edit me-1"></i>Editar
                                 </button>`;
                         }
@@ -205,7 +205,7 @@
                         if (PUEDE_CREAR) {
                             botones += `
                                 <button type="button" class="btn btn-success btn-sm btn-clonar" 
-                                        data-id="${row.id_asignatura}" data-toggle="tooltip" title="Clonar propiedades">
+                                        data-id="${row.id_asignatura}" data-bs-toggle="tooltip" title="Clonar propiedades">
                                     <i class="fa-duotone fa-solid fa-clone me-1"></i>Clonar
                                 </button>`;
                         }
@@ -218,7 +218,7 @@
                             botones += `
                                 <button type="button" class="btn btn-${colorBtn} btn-sm btn-cambiar-estado" 
                                         data-id="${row.id_asignatura}" data-estado="${row.estado}" data-nombre="${row.asignatura}" 
-                                        data-toggle="tooltip" title="${titleBtn}">
+                                        data-bs-toggle="tooltip" title="${titleBtn}">
                                     <i class="fa-duotone fa-solid fa-toggle-${iconBtn} me-1"></i>${titleBtn}
                                 </button>`;
                         }

@@ -101,13 +101,13 @@
                                     @if ($prestamo_libro->estado != 0)
                                         @if ($libro->pivot->fecha_retorno == null)
                                             <button type="button" class="btn btn-success btn-sm btn-marcar"
-                                                data-id="{{ $libro->id_libro }}" data-toggle="tooltip"
+                                                data-id="{{ $libro->id_libro }}" data-bs-toggle="tooltip"
                                                 title="Marcar como devuelto">
                                                 <i class="fa fa-check"></i>
                                             </button>
                                         @else
                                             <button type="button" class="btn btn-warning btn-sm btn-marcar"
-                                                data-id="{{ $libro->id_libro }}" data-toggle="tooltip"
+                                                data-id="{{ $libro->id_libro }}" data-bs-toggle="tooltip"
                                                 title="Desmarcar / Marcar como pendiente">
                                                 <i class="fa fa-xmark"></i>
                                             </button>
