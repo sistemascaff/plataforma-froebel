@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Curso;
+use App\Models\Docente;
 use App\Models\DetalleListaAsignatura;
 use App\Models\Estudiante;
+use App\Models\EstudianteAsistencia;
 use App\Models\ListaAsignatura;
 use App\Models\Periodo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class ListaAsignaturaController extends Controller
@@ -164,11 +167,14 @@ class ListaAsignaturaController extends Controller
 
         $nombre_asignatura = $asignatura->asignatura;
 
+        $listas_combinables = $this->obtener_listas_hermanas_combinables($lista_asignatura);
+
         return view('listas_asignaturas.details', [
-            'head_title' => "LISTA DE $nombre_asignatura | $anio_gestion - $periodo",
-            'lista_asignatura' => $lista_asignatura,
-            'cambios' => $cambios,
-            'cursos' => $cursos
+            'head_title'         => "LISTA DE $nombre_asignatura | $anio_gestion - $periodo",
+            'lista_asignatura'   => $lista_asignatura,
+            'cambios'            => $cambios,
+            'cursos'             => $cursos,
+            'listas_combinables' => $listas_combinables,
         ]);
     }
 
@@ -529,70 +535,344 @@ class ListaAsignaturaController extends Controller
         ]);
     }
 
+    /**
+     * Vista del selector en 2 pasos (Docente + Periodo -> Cursos y Asignaturas combinables).
+     */
+    public function view_selector_combinada()
+    {
+        $this->authorize('viewAny', ListaAsignatura::class);
+
+        $tipo_perfil = Auth::user()->persona?->tipo_perfil;
+        $id_docente_actual = Auth::user()->persona?->docente?->id_docente;
+
+        $docentes = ($tipo_perfil === 'DOCENTE')
+            ? collect()
+            : (new Docente())->get_all_docentes();
+
+        $periodos = (new Periodo())->get_all_periodos();
+
+        // Periodo activo actual para preseleccionar en la vista
+        $fecha_hoy = now()->format('Y-m-d');
+        $periodo_actual = Periodo::where('estado', 1)
+            ->whereDate('fecha_inicio', '<=', $fecha_hoy)
+            ->whereDate('fecha_fin', '>=', $fecha_hoy)
+            ->first();
+
+        return view('listas_asignaturas.planilla_combinada_selector', [
+            'head_title'        => 'PLANILLA COMBINADA DE ASISTENCIA',
+            'tipo_perfil'       => $tipo_perfil,
+            'id_docente_actual' => $id_docente_actual,
+            'docentes'          => $docentes,
+            'periodos'          => $periodos,
+            'id_periodo_actual' => $periodo_actual?->id_periodo,
+        ]);
+    }
+
+    /**
+     * Endpoint AJAX (Paso 2): Devuelve los cursos donde el docente seleccionado
+     * tiene 2 o más asignaturas combinables en el periodo indicado.
+     */
+    public function listar_combinables(Request $request)
+    {
+        $this->authorize('viewAny', ListaAsignatura::class);
+
+        $tipo_perfil = Auth::user()->persona?->tipo_perfil;
+
+        // Cero-Confianza: Si el perfil es DOCENTE, forzamos su propio id_docente
+        $id_docente = ($tipo_perfil === 'DOCENTE')
+            ? Auth::user()->persona?->docente?->id_docente
+            : $request->input('id_docente');
+
+        $request->merge(['id_docente' => $id_docente]);
+
+        $request->validate([
+            'id_docente' => 'required|integer|exists:docentes,id_docente',
+            'id_periodo' => 'required|integer|exists:periodos,id_periodo',
+        ], [
+            'id_docente.required' => 'Debe seleccionar un docente.',
+            'id_periodo.required' => 'Debe seleccionar un periodo académico.',
+        ]);
+
+        // Filtros por alcance de rol (consistente con ListaAsignaturaPolicy)
+        $filtros = [];
+        if ($tipo_perfil === 'DIRECTOR DE NIVEL') {
+            $filtros['nivel'] = Auth::user()->persona?->docente?->id_nivel;
+        } elseif ($tipo_perfil === 'COORDINADOR') {
+            $filtros['coordinacion'] = Auth::user()->persona?->docente?->id_coordinacion;
+        }
+
+        $listas = (new ListaAsignatura())->get_listas_combinables(
+            (int) $id_docente,
+            (int) $request->id_periodo,
+            $filtros
+        );
+
+        // Agrupar por (id_curso + id_nivel) y conservar solo grupos con 2 o más asignaturas
+        $cursosAgrupados = $listas
+            ->groupBy(fn($lista) => "{$lista->asignatura->id_curso}-{$lista->asignatura->id_nivel}")
+            ->filter(fn($grupo) => $grupo->count() >= 2)
+            ->map(function ($grupo) {
+                $primera = $grupo->first();
+                return [
+                    'id_curso' => $primera->asignatura->id_curso,
+                    'curso'    => $primera->asignatura->curso?->curso ?? 'SIN CURSO',
+                    'id_nivel' => $primera->asignatura->id_nivel,
+                    'nivel'    => $primera->asignatura->nivel?->nivel ?? 'SIN NIVEL',
+                    'listas'   => $grupo->map(fn($lista) => [
+                        'id_lista_asignatura' => $lista->id_lista_asignatura,
+                        'asignatura'          => $lista->asignatura->asignatura,
+                        'materia'             => $lista->asignatura->materia?->materia ?? $lista->asignatura->asignatura,
+                        'abreviatura'         => $lista->asignatura->materia?->abreviatura ?? '',
+                        'area'                => $lista->asignatura->area?->area ?? '',
+                        'asistencias_count'   => $lista->asistencias_activas_count ?? 0,
+                    ])->values()->toArray(),
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $cursosAgrupados,
+        ]);
+    }
+
+    /**
+     * Planilla de asistencia individual (ahora soporta filtro opcional ?mes=1..12
+     * y reutiliza el motor unificado).
+     */
     public function view_planilla_asistencia(Request $request, int $id_lista_asignatura)
     {
-        // 1. Obtener la lista con metadatos institucionales y asistencias dentro del periodo
         $lista_asignatura = (new ListaAsignatura())->get_datos_planilla_asistencia($id_lista_asignatura);
 
         $this->authorize('view', $lista_asignatura);
 
-        $asignatura = $lista_asignatura->asignatura;
-        $anio_gestion = $lista_asignatura->periodo->gestion->anio;
-        $anio_actual = date('Y');
+        $mesFiltro = $request->filled('mes') && is_numeric($request->mes) && $request->mes >= 1 && $request->mes <= 12
+            ? (int) $request->mes
+            : null;
 
-        // 2. Sincronizar el padrón actual si es la gestión vigente y el periodo está activo
-        if ($anio_gestion == $anio_actual && $lista_asignatura->periodo->estado == 1) {
-            if ($asignatura->tipo_bloque === 'curso' && !is_null($asignatura->id_curso)) {
-                // Retirar inactivos o de otro curso de la lista actual
-                DetalleListaAsignatura::where('id_lista_asignatura', $id_lista_asignatura)
-                    ->whereHas('estudiante', function ($q) use ($asignatura) {
-                        $q->where('estado', 0)
-                            ->orWhere('id_curso', '!=', $asignatura->id_curso);
-                    })
-                    ->delete();
+        $this->sincronizar_padron_lista($lista_asignatura);
 
-                // Incorporar estudiantes activos faltantes del curso
-                $enListaIds = DetalleListaAsignatura::where('id_lista_asignatura', $id_lista_asignatura)
-                    ->pluck('id_estudiante')
-                    ->toArray();
+        $planillaData = $this->construir_datos_planilla(collect([$lista_asignatura]), $mesFiltro);
 
-                $faltantesIds = Estudiante::where('id_curso', $asignatura->id_curso)
-                    ->where('estado', 1)
-                    ->whereNotIn('id_estudiante', $enListaIds)
-                    ->pluck('id_estudiante')
-                    ->toArray();
-
-                if (!empty($faltantesIds)) {
-                    $nuevos = array_map(fn($id_est) => [
-                        'id_lista_asignatura' => $id_lista_asignatura,
-                        'id_estudiante'       => $id_est,
-                    ], $faltantesIds);
-                    DetalleListaAsignatura::insert($nuevos);
-                }
-            } elseif ($asignatura->tipo_bloque === 'mixto' && is_null($asignatura->id_curso)) {
-                // En bloque mixto solo retiramos estudiantes inactivos (estado = 0)
-                DetalleListaAsignatura::where('id_lista_asignatura', $id_lista_asignatura)
-                    ->whereHas('estudiante', fn($q) => $q->where('estado', 0))
-                    ->delete();
-            }
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'data'    => $planillaData,
+            ]);
         }
 
-        // 3. Obtener IDs de estudiantes ACTUALMENTE inscritos en la lista
-        $idsActuales = DetalleListaAsignatura::where('id_lista_asignatura', $id_lista_asignatura)
+        $listas_combinables = $this->obtener_listas_hermanas_combinables($lista_asignatura);
+
+        return view('listas_asignaturas.planilla_asistencia', [
+            'head_title'         => "PLANILLA DE ASISTENCIA | {$lista_asignatura->asignatura->asignatura} ({$planillaData['encabezado']['gestion_periodo']})",
+            'lista_asignatura'   => $lista_asignatura,
+            'planilla'           => $planillaData,
+            'listas_combinables' => $listas_combinables,
+        ]);
+    }
+
+    /**
+     * Planilla combinada de asistencia para 2 o más asignaturas del mismo docente,
+     * periodo, curso, nivel y bloque 'curso'.
+     */
+    public function view_planilla_combinada(Request $request)
+    {
+        $request->validate([
+            'listas'   => 'required|array|min:2',
+            'listas.*' => 'required|integer|distinct|exists:listas_asignaturas,id_lista_asignatura',
+            'mes'      => 'nullable|integer|min:1|max:12',
+        ], [
+            'listas.required' => 'Debe seleccionar al menos dos asignaturas para combinar.',
+            'listas.min'      => 'Debe seleccionar al menos dos asignaturas para generar una planilla combinada.',
+        ]);
+
+        $idsListas = array_map('intval', $request->input('listas', []));
+        $mesFiltro = $request->filled('mes') ? (int) $request->mes : null;
+
+        $listas = (new ListaAsignatura())->get_listas_para_planilla_combinada($idsListas);
+
+        if ($listas->count() < 2) {
+            abort(422, 'No se encontraron al menos dos listas válidas para combinar.');
+        }
+
+        // 1. Validación Cero-Confianza: Política sobre TODAS las listas seleccionadas
+        foreach ($listas as $lista) {
+            $this->authorize('view', $lista);
+        }
+
+        // 2. Validación Cero-Confianza: Invariantes de combinación
+        $todasBloqueCurso = $listas->every(
+            fn($l) => $l->asignatura->tipo_bloque === 'curso' && !is_null($l->asignatura->id_curso)
+        );
+        if (!$todasBloqueCurso) {
+            abort(422, 'Solo se pueden combinar asignaturas de tipo bloque "curso" con un curso asignado.');
+        }
+
+        $periodosUnicos = $listas->pluck('id_periodo')->unique();
+        $docentesUnicos = $listas->pluck('id_docente')->unique();
+        $cursosUnicos   = $listas->pluck('asignatura.id_curso')->unique();
+        $nivelesUnicos  = $listas->pluck('asignatura.id_nivel')->unique();
+
+        if (
+            $periodosUnicos->count() !== 1 ||
+            $docentesUnicos->count() !== 1 ||
+            is_null($docentesUnicos->first()) ||
+            $cursosUnicos->count() !== 1 ||
+            $nivelesUnicos->count() !== 1
+        ) {
+            abort(422, 'Las asignaturas seleccionadas deben pertenecer al mismo docente, periodo, curso y nivel.');
+        }
+
+        // 3. Sincronizar el padrón de cada lista si corresponde a gestión vigente y periodo activo
+        foreach ($listas as $lista) {
+            $this->sincronizar_padron_lista($lista);
+        }
+
+        // 4. Construir la matriz consolidada usando el motor unificado
+        $planillaData = $this->construir_datos_planilla($listas, $mesFiltro);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'data'    => $planillaData,
+            ]);
+        }
+
+        $listaBase = $listas->first();
+        $listas_combinables = $this->obtener_listas_hermanas_combinables($listaBase);
+
+        return view('listas_asignaturas.planilla_asistencia', [
+            'head_title'         => "PLANILLA COMBINADA | {$planillaData['encabezado']['curso']} ({$planillaData['encabezado']['gestion_periodo']})",
+            'lista_asignatura'   => $listaBase,
+            'planilla'           => $planillaData,
+            'listas_combinables' => $listas_combinables,
+        ]);
+    }
+
+    // =========================================================================
+    // MÉTODOS PRIVADOS COMPARTIDOS (MOTOR DE PLANILLA DE ASISTENCIA)
+    // =========================================================================
+
+    /**
+     * Sincroniza el padrón de estudiantes de una lista cuando pertenece
+     * a la gestión actual y el periodo está activo.
+     */
+    private function sincronizar_padron_lista(ListaAsignatura $lista_asignatura): void
+    {
+        $asignatura   = $lista_asignatura->asignatura;
+        $anio_gestion = $lista_asignatura->periodo->gestion->anio;
+        $anio_actual  = date('Y');
+        $id_lista     = $lista_asignatura->id_lista_asignatura;
+
+        if ($anio_gestion != $anio_actual || $lista_asignatura->periodo->estado != 1) {
+            return;
+        }
+
+        if ($asignatura->tipo_bloque === 'curso' && !is_null($asignatura->id_curso)) {
+            DetalleListaAsignatura::where('id_lista_asignatura', $id_lista)
+                ->whereHas('estudiante', function ($q) use ($asignatura) {
+                    $q->where('estado', 0)
+                        ->orWhere('id_curso', '!=', $asignatura->id_curso);
+                })
+                ->delete();
+
+            $enListaIds = DetalleListaAsignatura::where('id_lista_asignatura', $id_lista)
+                ->pluck('id_estudiante')
+                ->toArray();
+
+            $faltantesIds = Estudiante::where('id_curso', $asignatura->id_curso)
+                ->where('estado', 1)
+                ->whereNotIn('id_estudiante', $enListaIds)
+                ->pluck('id_estudiante')
+                ->toArray();
+
+            if (!empty($faltantesIds)) {
+                $nuevos = array_map(fn($id_est) => [
+                    'id_lista_asignatura' => $id_lista,
+                    'id_estudiante'       => $id_est,
+                ], $faltantesIds);
+                DetalleListaAsignatura::insert($nuevos);
+            }
+        } elseif ($asignatura->tipo_bloque === 'mixto' && is_null($asignatura->id_curso)) {
+            DetalleListaAsignatura::where('id_lista_asignatura', $id_lista)
+                ->whereHas('estudiante', fn($q) => $q->where('estado', 0))
+                ->delete();
+        }
+    }
+
+    /**
+     * Retorna las listas compatibles (hermanas) para una lista dada si cumple
+     * las reglas de combinación y existen al menos 2 asignaturas.
+     */
+    private function obtener_listas_hermanas_combinables(ListaAsignatura $lista_asignatura): Collection
+    {
+        $asignatura = $lista_asignatura->asignatura;
+
+        if (
+            $asignatura->tipo_bloque !== 'curso' ||
+            is_null($asignatura->id_curso) ||
+            is_null($lista_asignatura->id_docente)
+        ) {
+            return collect();
+        }
+
+        $tipo_perfil = Auth::user()->persona?->tipo_perfil;
+        $filtros = ['curso' => $asignatura->id_curso];
+
+        if ($tipo_perfil === 'DIRECTOR DE NIVEL') {
+            $filtros['nivel'] = Auth::user()->persona?->docente?->id_nivel;
+        } elseif ($tipo_perfil === 'COORDINADOR') {
+            $filtros['coordinacion'] = Auth::user()->persona?->docente?->id_coordinacion;
+        }
+
+        $hermanas = (new ListaAsignatura())->get_listas_combinables(
+            (int) $lista_asignatura->id_docente,
+            (int) $lista_asignatura->id_periodo,
+            $filtros
+        )->filter(fn($l) => (int) $l->asignatura->id_nivel === (int) $asignatura->id_nivel)
+            ->values();
+
+        return $hermanas->count() >= 2 ? $hermanas : collect();
+    }
+
+    /**
+     * Motor unificado que construye la matriz completa de la planilla
+     * (meses, columnas, estudiantes, contadores y encabezado) para 1 o N listas.
+     */
+    private function construir_datos_planilla(Collection $listas, ?int $mesFiltro = null): array
+    {
+        $esCombinada = $listas->count() > 1;
+        $listaBase   = $listas->first();
+        $asignatura  = $listaBase->asignatura;
+        $idsListas   = $listas->pluck('id_lista_asignatura')->toArray();
+        $mapaListas  = $listas->keyBy('id_lista_asignatura');
+
+        $fechaInicio = $listaBase->periodo->fecha_inicio;
+        $fechaFin    = $listaBase->periodo->fecha_fin;
+
+        // 1. Obtener asistencias unificadas dentro del rango del periodo (y filtro de mes opcional)
+        $asistencias = (new ListaAsignatura())->get_asistencias_para_planilla(
+            $idsListas,
+            $fechaInicio,
+            $fechaFin,
+            $mesFiltro
+        );
+
+        // 2. Estudiantes ACTUALMENTE inscritos en cualquiera de las listas
+        $idsActuales = DetalleListaAsignatura::whereIn('id_lista_asignatura', $idsListas)
             ->pluck('id_estudiante')
+            ->unique()
+            ->values()
             ->toArray();
-        $mapaActuales = array_flip($idsActuales); // Búsqueda O(1)
+        $mapaActuales = array_flip($idsActuales);
 
-        // 4. Obtener IDs de estudiantes HISTÓRICOS (que tuvieron asistencias en este periodo y fueron retirados)
-        $asistencias = $lista_asignatura->estudiantes_asistencias;
-        $idsHistoricos = $asistencias->flatMap(function ($asistencia) {
-            return $asistencia->detalles_estudiantes_asistencias->pluck('id_estudiante');
-        })->unique()->values()->toArray();
+        // 3. Estudiantes HISTÓRICOS (tuvieron asistencia en el rango y luego fueron retirados)
+        $idsHistoricos = $asistencias->flatMap(
+            fn($asistencia) => $asistencia->detalles_estudiantes_asistencias->pluck('id_estudiante')
+        )->unique()->values()->toArray();
 
-        // 5. Unión completa de estudiantes involucrados (Actuales + Retirados)
         $todosLosIds = array_values(array_unique(array_merge($idsActuales, $idsHistoricos)));
 
-        // Consultar datos completos de todos los estudiantes involucrados ordenados alfabéticamente
         $estudiantesInvolucrados = collect();
         if (!empty($todosLosIds)) {
             $estudiantesInvolucrados = Estudiante::select('estudiantes.*')
@@ -608,7 +888,7 @@ class ListaAsignaturaController extends Controller
                 ->get();
         }
 
-        // 6. Construir encabezados multinivel (Meses -> Días/Horarios -> Fechas) y mapa O(1) de detalles
+        // 4. Catálogos de etiquetas y símbolos
         $mesesNombres = [
             1 => 'ENERO',
             2 => 'FEBRERO',
@@ -621,7 +901,7 @@ class ListaAsignaturaController extends Controller
             9 => 'SEPTIEMBRE',
             10 => 'OCTUBRE',
             11 => 'NOVIEMBRE',
-            12 => 'DICIEMBRE'
+            12 => 'DICIEMBRE',
         ];
         $diasNombres = [
             1 => 'LUNES',
@@ -630,31 +910,56 @@ class ListaAsignaturaController extends Controller
             4 => 'JUEVES',
             5 => 'VIERNES',
             6 => 'SÁBADO',
-            7 => 'DOMINGO'
+            7 => 'DOMINGO',
+        ];
+        $diasCortos = [
+            1 => 'LUN',
+            2 => 'MAR',
+            3 => 'MIÉ',
+            4 => 'JUE',
+            5 => 'VIE',
+            6 => 'SÁB',
+            7 => 'DOM',
         ];
         $simbolosMapa = [
-            'PRESENTE' => '.',
-            'FALTA'    => 'F',
-            'ATRASO'   => 'A',
-            'LICENCIA' => 'L',
-            'PERMISO'  => 'P',
-            'OTROS'    => 'O',
+            'PRESENTE'   => '.',
+            'FALTA'      => 'F',
+            'ATRASO'     => 'A',
+            'LICENCIA'   => 'L',
+            'PERMISO'    => 'P',
+            'OTROS'      => 'O',
             'SUSPENDIDO' => 'S',
         ];
 
-        $columnasClases = [];
-        $agrupacionMeses = [];
-        $mapaDetalles = []; // $mapaDetalles[$id_estudiante][$id_estudiante_asistencia] = detalle
+        // Calcular los meses disponibles del periodo para alimentar el selector de filtro mensual
+        $mesesPeriodo = [];
+        if ($fechaInicio && $fechaFin) {
+            $cursor = Carbon::parse($fechaInicio)->startOfMonth();
+            $limite = Carbon::parse($fechaFin)->startOfMonth();
+            while ($cursor->lte($limite)) {
+                $numM = (int) $cursor->format('n');
+                $mesesPeriodo[] = [
+                    'numero' => $numM,
+                    'nombre' => $mesesNombres[$numM],
+                ];
+                $cursor->addMonth();
+            }
+        }
 
-        // Detectar si en una misma fecha hubo más de 1 asistencia para mostrar la denominación del bloque (ej. 1°, 4°)
-        $conteoPorFecha = $asistencias->groupBy('fecha')->map->count();
+        // 5. Construir encabezados multinivel y mapa O(1) de detalles
+        $columnasClases  = [];
+        $agrupacionMeses = [];
+        $mapaDetalles    = [];
+        $conteoPorFecha  = $asistencias->groupBy('fecha')->map->count();
 
         foreach ($asistencias as $asistencia) {
             $carbonFecha = Carbon::parse($asistencia->fecha);
-            $numMes = (int) $carbonFecha->format('n');
-            $nombreMes = $mesesNombres[$numMes];
-            $nombreDia = $diasNombres[(int) $carbonFecha->format('N')];
-            $diaNumero = $carbonFecha->format('d');
+            $numMes      = (int) $carbonFecha->format('n');
+            $nombreMes   = $mesesNombres[$numMes];
+            $numDia      = (int) $carbonFecha->format('N');
+            $nombreDia   = $diasNombres[$numDia];
+            $diaCorto    = $diasCortos[$numDia];
+            $diaNumero   = $carbonFecha->format('d');
 
             $denominacionHorario = $asistencia->horario_asignatura?->denominacion ?? '';
             $horaInicio = $asistencia->horario_asignatura
@@ -664,23 +969,32 @@ class ListaAsignaturaController extends Controller
                 ? substr($asistencia->horario_asignatura->hora_fin, 0, 5)
                 : '';
 
-            // Si hay más de una clase el mismo día, o siempre para mayor claridad del docente, adjuntamos el periodo horario
-            $etiquetaDia = $denominacionHorario !== ''
-                ? "{$nombreDia} ({$denominacionHorario})"
-                : $nombreDia;
+            $listaOrigen        = $mapaListas->get($asistencia->id_lista_asignatura);
+            $materiaAbreviatura = $listaOrigen?->asignatura?->materia?->abreviatura ?? '';
+            $materiaNombre      = $listaOrigen?->asignatura?->materia?->materia ?? '';
+            $asignaturaNombre   = $listaOrigen?->asignatura?->asignatura ?? '';
 
-            // Agrupación para el colspan de meses (Nivel 1 del encabezado)
+            if ($esCombinada) {
+                $baseDia = $denominacionHorario !== '' ? "{$diaCorto} ({$denominacionHorario})" : $diaCorto;
+                $etiquetaDia = $materiaAbreviatura !== '' ? "{$baseDia} - {$materiaAbreviatura}" : $baseDia;
+            } else {
+                $etiquetaDia = $denominacionHorario !== '' ? "{$nombreDia} ({$denominacionHorario})" : $nombreDia;
+            }
+
             if (!isset($agrupacionMeses[$numMes])) {
                 $agrupacionMeses[$numMes] = [
                     'mes'     => $nombreMes,
-                    'colspan' => 0
+                    'colspan' => 0,
                 ];
             }
             $agrupacionMeses[$numMes]['colspan']++;
 
-            // Información de cada columna de clase (Niveles 2 y 3 del encabezado)
             $columnasClases[] = [
                 'id_estudiante_asistencia' => $asistencia->id_estudiante_asistencia,
+                'id_lista_asignatura'      => $asistencia->id_lista_asignatura,
+                'materia_abreviatura'      => $materiaAbreviatura,
+                'materia_nombre'           => $materiaNombre,
+                'asignatura_nombre'        => $asignaturaNombre,
                 'fecha_completa'           => $carbonFecha->format('d/m/Y'),
                 'mes'                      => $nombreMes,
                 'dia_semana'               => $nombreDia,
@@ -693,9 +1007,8 @@ class ListaAsignaturaController extends Controller
                 'justificacion_otros'      => $asistencia->justificacion_otros,
             ];
 
-            // Indexar detalles en memoria para acceso instantáneo O(1)
             foreach ($asistencia->detalles_estudiantes_asistencias as $detalle) {
-                $licenciaObj = $detalle->estudiante_licencia;
+                $licenciaObj   = $detalle->estudiante_licencia;
                 $suspensionObj = $detalle->estudiante_suspension;
 
                 $mapaDetalles[$detalle->id_estudiante][$asistencia->id_estudiante_asistencia] = [
@@ -722,19 +1035,19 @@ class ListaAsignaturaController extends Controller
             }
         }
 
-        // 7. Construir las filas de estudiantes con sus asistencias por clase y sus 6 contadores
+        // 6. Construir filas de estudiantes y sus 7 contadores
         $filasEstudiantes = [];
         foreach ($estudiantesInvolucrados as $index => $estudiante) {
             $idEst = $estudiante->id_estudiante;
             $estaEnListaActual = isset($mapaActuales[$idEst]) && $estudiante->estado == 1;
 
             $contadores = [
-                'PRESENTE' => 0,
-                'FALTA'    => 0,
-                'ATRASO'   => 0,
-                'LICENCIA' => 0,
-                'PERMISO'  => 0,
-                'OTROS'    => 0,
+                'PRESENTE'   => 0,
+                'FALTA'      => 0,
+                'ATRASO'     => 0,
+                'LICENCIA'   => 0,
+                'PERMISO'    => 0,
+                'OTROS'      => 0,
                 'SUSPENDIDO' => 0,
             ];
 
@@ -745,7 +1058,7 @@ class ListaAsignaturaController extends Controller
 
                 if (isset($mapaDetalles[$idEst][$idAsis])) {
                     $registro = $mapaDetalles[$idEst][$idAsis];
-                    $tipo = $registro['tipo'];
+                    $tipo     = $registro['tipo'];
 
                     if (isset($contadores[$tipo])) {
                         $contadores[$tipo]++;
@@ -762,7 +1075,6 @@ class ListaAsignaturaController extends Controller
                         'suspension'               => $registro['suspension'],
                     ];
                 } else {
-                    // El estudiante no formaba parte de la lista en esa fecha (incorporación posterior o ya retirado)
                     $celdasAsistencia[] = [
                         'id_estudiante_asistencia' => $idAsis,
                         'registrado'               => false,
@@ -782,47 +1094,50 @@ class ListaAsignaturaController extends Controller
                 'apellidos_nombres' => $estudiante->persona->apellidos_nombres,
                 'nombres_apellidos' => $estudiante->persona->nombres_apellidos,
                 'curso'             => $estudiante->curso?->curso ?? 'S/C',
-                'en_lista_actual'   => $estaEnListaActual, // false = pintar fila de color gris (Retirado)
+                'en_lista_actual'   => $estaEnListaActual,
                 'estado_etiqueta'   => $estaEnListaActual ? 'ACTIVO' : 'RETIRADO',
                 'asistencias'       => $celdasAsistencia,
                 'totales'           => $contadores,
             ];
         }
 
-        // 8. Estructurar los metadatos del Encabezado Institucional
+        // 7. Encabezado Institucional (adaptado para planilla individual o combinada)
+        $asignaturasIncluidas = $listas->map(fn($l) => [
+            'id_lista_asignatura' => $l->id_lista_asignatura,
+            'asignatura'          => $l->asignatura->asignatura,
+            'materia'             => $l->asignatura->materia?->materia ?? $l->asignatura->asignatura,
+            'abreviatura'         => $l->asignatura->materia?->abreviatura ?? '',
+            'area'                => $l->asignatura->area?->area ?? 'SIN ÁREA',
+        ])->values()->toArray();
+
+        $areasUnicas  = $listas->pluck('asignatura.area.area')->filter()->unique()->values()->toArray();
+        $camposUnicos = $listas->pluck('asignatura.area.campo.campo')->filter()->unique()->values()->toArray();
+
         $encabezado = [
-            'unidad_educativa' => 'FEDERICO FROEBEL',
-            'gestion_periodo'  => "{$lista_asignatura->periodo->gestion->anio} - {$lista_asignatura->periodo->periodo}",
-            'anio'             => $lista_asignatura->periodo->gestion->anio,
-            'periodo'          => $lista_asignatura->periodo->periodo,
-            'docente'          => $lista_asignatura->docente?->persona?->nombres_apellidos ?? 'SIN DOCENTE ASIGNADO',
-            'area'             => $asignatura->area?->area ?? 'SIN ÁREA',
-            'campo'            => $asignatura->area?->campo?->campo ?? 'SIN CAMPO',
-            'curso'            => $asignatura->asignatura,
-            'tipo_bloque'      => $asignatura->tipo_bloque,
+            'unidad_educativa'      => 'FEDERICO FROEBEL',
+            'gestion_periodo'       => "{$listaBase->periodo->gestion->anio} - {$listaBase->periodo->periodo}",
+            'anio'                  => $listaBase->periodo->gestion->anio,
+            'periodo'               => $listaBase->periodo->periodo,
+            'docente'               => $listaBase->docente?->persona?->nombres_apellidos ?? 'SIN DOCENTE ASIGNADO',
+            'nivel'                 => $asignatura->nivel?->nivel ?? 'SIN NIVEL',
+            'area'                  => $esCombinada ? implode(', ', $areasUnicas) : ($asignatura->area?->area ?? 'SIN ÁREA'),
+            'campo'                 => $esCombinada ? implode(', ', $camposUnicos) : ($asignatura->area?->campo?->campo ?? 'SIN CAMPO'),
+            'curso'                 => $esCombinada ? ($asignatura->curso?->curso ?? 'SIN CURSO') : $asignatura->asignatura,
+            'tipo_bloque'           => $asignatura->tipo_bloque,
+            'asignaturas_incluidas' => $asignaturasIncluidas,
+            'mes_filtro'            => $mesFiltro,
+            'mes_filtro_nombre'     => $mesFiltro ? ($mesesNombres[$mesFiltro] ?? null) : 'TODO EL PERIODO',
         ];
 
-        $planillaData = [
-            'id_lista_asignatura' => $lista_asignatura->id_lista_asignatura,
+        return [
+            'es_combinada'        => $esCombinada,
+            'id_lista_asignatura' => $listaBase->id_lista_asignatura,
+            'ids_listas'          => $idsListas,
             'encabezado'          => $encabezado,
+            'meses_periodo'       => $mesesPeriodo,
             'meses'               => array_values($agrupacionMeses),
             'columnas'            => $columnasClases,
             'estudiantes'         => $filasEstudiantes,
         ];
-
-        // Si la petición se hace vía AJAX (por ejemplo, para refrescar o alimentar ExcelJS bajo demanda), responde JSON
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'data'    => $planillaData
-            ]);
-        }
-
-        // Renderiza la vista Blade pasando toda la estructura lista tanto para la tabla HTML como para @json($planillaData) en ExcelJS
-        return view('listas_asignaturas.planilla_asistencia', [
-            'head_title'       => "PLANILLA DE ASISTENCIA | {$asignatura->asignatura} ({$encabezado['gestion_periodo']})",
-            'lista_asignatura' => $lista_asignatura,
-            'planilla'         => $planillaData,
-        ]);
     }
 }

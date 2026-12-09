@@ -31,6 +31,10 @@
         margin: 0 auto;
     }
 
+    .tabla-planilla-combinada .th-vertical {
+        height: 145px;
+    }
+
     .col-sticky-num {
         position: sticky;
         left: 0;
@@ -180,6 +184,13 @@
 
         .encabezado-institucional .text-muted {
             color: #495057 !important;
+        }
+
+        .badge-asignatura-planilla {
+            background-color: #f8f9fa !important;
+            color: #000000 !important;
+            border: 1px solid #000000 !important;
+            font-weight: 600 !important;
         }
 
         .table-responsive {

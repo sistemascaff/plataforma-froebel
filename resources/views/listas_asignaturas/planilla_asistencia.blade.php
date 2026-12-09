@@ -3,13 +3,45 @@
 @section('content')
     @include('listas_asignaturas.planilla_asistencia_css')
 
+    @php
+        $esCombinada = $planilla['es_combinada'] ?? false;
+        $mesFiltroActual = $planilla['encabezado']['mes_filtro'] ?? null;
+        $tieneCombinables = isset($listas_combinables) && $listas_combinables->isNotEmpty();
+    @endphp
+
     {{-- Barra Superior de Acciones (Oculta al imprimir) --}}
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 d-print-none">
         <h1 class="text-info fw-bold mb-0">
-            <i class="fa-solid fa-duotone fa-table-list me-2"></i>PLANILLA DE ASISTENCIA
+            <i class="fa-solid fa-duotone {{ $esCombinada ? 'fa-layer-group' : 'fa-table-list' }} me-2"></i>
+            {{ $esCombinada ? 'PLANILLA COMBINADA DE ASISTENCIA' : 'PLANILLA DE ASISTENCIA' }}
         </h1>
 
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {{-- Filtro opcional por Mes (ideal para impresión horizontal con muchas columnas) --}}
+            @if (!empty($planilla['meses_periodo']))
+                <div class="input-group input-group-sm shadow-sm" style="width: auto;">
+                    <label class="input-group-text fw-bold" for="filtro-mes-planilla">
+                        <i class="fa-solid fa-duotone fa-calendar-days me-1"></i>Mes
+                    </label>
+                    <select class="form-select" id="filtro-mes-planilla" style="min-width: 155px;">
+                        <option value="">Todo el periodo</option>
+                        @foreach ($planilla['meses_periodo'] as $m)
+                            <option value="{{ $m['numero'] }}" {{ $mesFiltroActual == $m['numero'] ? 'selected' : '' }}>
+                                {{ $m['nombre'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if ($tieneCombinables)
+                <button type="button" class="btn btn-info text-dark fw-semibold shadow-sm" data-bs-toggle="modal"
+                    data-bs-target="#modalPlanillaCombinada">
+                    <i class="fa-solid fa-duotone fa-layer-group me-1"></i>
+                    {{ $esCombinada ? 'Cambiar Asignaturas' : 'Combinar Planillas' }}
+                </button>
+            @endif
+
             <button type="button" id="btn-exportar-excel" class="btn btn-success shadow-sm"
                 {{ empty($planilla['columnas']) ? 'disabled' : '' }}>
                 <i class="fa-solid fa-duotone fa-file-excel me-1"></i> Exportar a Excel (.xlsx)
@@ -20,10 +52,16 @@
                 <i class="fa-solid fa-duotone fa-print me-1"></i> Imprimir / Guardar PDF
             </button>
 
-            <a class="btn btn-secondary shadow-sm"
-                href="{{ route('listas_asignaturas.detalles', $lista_asignatura->id_lista_asignatura) }}">
-                <i class="fa-solid fa-duotone fa-arrow-left me-1"></i> Volver a la Lista
-            </a>
+            @if ($esCombinada)
+                <a class="btn btn-secondary shadow-sm" href="{{ route('listas_asignaturas.planilla_combinada.selector') }}">
+                    <i class="fa-solid fa-duotone fa-arrow-left me-1"></i> Volver al Selector
+                </a>
+            @else
+                <a class="btn btn-secondary shadow-sm"
+                    href="{{ route('listas_asignaturas.detalles', $lista_asignatura->id_lista_asignatura) }}">
+                    <i class="fa-solid fa-duotone fa-arrow-left me-1"></i> Volver a la Lista
+                </a>
+            @endif
         </div>
     </div>
 
@@ -58,47 +96,102 @@
             {{-- ENCABEZADO INSTITUCIONAL CON LOGO A LA IZQUIERDA --}}
             <div class="border rounded p-3 mb-3 encabezado-institucional">
                 <div class="d-flex align-items-center gap-3">
-                    {{-- Logo Institucional a la izquierda --}}
                     <div class="flex-shrink-0 text-center pe-2">
                         <img id="logo-institucional-img" src="{{ URL::to('/') . '/public/img/caff.png' }}" alt="Logo CAFF"
                             class="logo-planilla" crossorigin="anonymous">
                     </div>
 
-                    {{-- Título y Metadatos Institucionales --}}
                     <div class="flex-grow-1">
                         <h4 class="text-center fw-bold mb-2 text-uppercase tracking-wide">
-                            PLANILLA DE ASISTENCIA
+                            {{ $esCombinada ? 'PLANILLA COMBINADA DE ASISTENCIA' : 'PLANILLA DE ASISTENCIA' }}
                         </h4>
-                        <div class="row g-2 small">
-                            <div class="col-md-6 col-6">
-                                <div class="mb-1">
-                                    <span class="fw-bold text-muted">UNIDAD EDUCATIVA:</span>
-                                    <span class="fw-bold">{{ $planilla['encabezado']['unidad_educativa'] }}</span>
+
+                        @if ($esCombinada)
+                            <div class="row g-2 small">
+                                <div class="col-md-6 col-6">
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">UNIDAD EDUCATIVA:</span>
+                                        <span class="fw-bold">{{ $planilla['encabezado']['unidad_educativa'] }}</span>
+                                    </div>
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">DOCENTE:</span>
+                                        <span class="fw-bold">{{ $planilla['encabezado']['docente'] }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="fw-bold text-muted">NIVEL:</span>
+                                        <span class="fw-bold">{{ $planilla['encabezado']['nivel'] }}</span>
+                                    </div>
                                 </div>
-                                <div class="mb-1">
-                                    <span class="fw-bold text-muted">DOCENTE:</span>
-                                    <span class="fw-bold">{{ $planilla['encabezado']['docente'] }}</span>
+                                <div class="col-md-6 col-6">
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">GESTIÓN:</span>
+                                        <span class="fw-bold">
+                                            {{ $planilla['encabezado']['gestion_periodo'] }}
+                                            @if ($mesFiltroActual)
+                                                ({{ $planilla['encabezado']['mes_filtro_nombre'] }})
+                                            @endif
+                                        </span>
+                                    </div>
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">CURSO:</span>
+                                        <span class="fw-bold text-primary">{{ $planilla['encabezado']['curso'] }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="fw-bold text-muted">TOTAL ASIGNATURAS:</span>
+                                        <span
+                                            class="fw-bold">{{ count($planilla['encabezado']['asignaturas_incluidas']) }}</span>
+                                    </div>
                                 </div>
-                                <div>
-                                    <span class="fw-bold text-muted">CAMPO:</span>
-                                    <span class="fw-bold">{{ $planilla['encabezado']['campo'] }}</span>
+                                <div class="col-12 mt-2 pt-2 border-top">
+                                    <span class="fw-bold text-muted me-1">ASIGNATURAS INCLUIDAS:</span>
+                                    @foreach ($planilla['encabezado']['asignaturas_incluidas'] as $asigInc)
+                                        <span
+                                            class="badge bg-body-secondary text-body border me-1 mb-1 badge-asignatura-planilla">
+                                            @if (!empty($asigInc['abreviatura']))
+                                                <b>{{ $asigInc['abreviatura'] }}</b> -
+                                            @endif
+                                            {{ $asigInc['materia'] }}
+                                        </span>
+                                    @endforeach
                                 </div>
                             </div>
-                            <div class="col-md-6 col-6">
-                                <div class="mb-1">
-                                    <span class="fw-bold text-muted">GESTIÓN:</span>
-                                    <span class="fw-bold">{{ $planilla['encabezado']['gestion_periodo'] }}</span>
+                        @else
+                            <div class="row g-2 small">
+                                <div class="col-md-6 col-6">
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">UNIDAD EDUCATIVA:</span>
+                                        <span class="fw-bold">{{ $planilla['encabezado']['unidad_educativa'] }}</span>
+                                    </div>
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">DOCENTE:</span>
+                                        <span class="fw-bold">{{ $planilla['encabezado']['docente'] }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="fw-bold text-muted">CAMPO:</span>
+                                        <span class="fw-bold">{{ $planilla['encabezado']['campo'] }}</span>
+                                    </div>
                                 </div>
-                                <div class="mb-1">
-                                    <span class="fw-bold text-muted">ÁREA:</span>
-                                    <span class="fw-bold">{{ $planilla['encabezado']['area'] }}</span>
-                                </div>
-                                <div>
-                                    <span class="fw-bold text-muted">CURSO:</span>
-                                    <span class="fw-bold text-primary">{{ $planilla['encabezado']['curso'] }}</span>
+                                <div class="col-md-6 col-6">
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">GESTIÓN:</span>
+                                        <span class="fw-bold">
+                                            {{ $planilla['encabezado']['gestion_periodo'] }}
+                                            @if ($mesFiltroActual)
+                                                ({{ $planilla['encabezado']['mes_filtro_nombre'] }})
+                                            @endif
+                                        </span>
+                                    </div>
+                                    <div class="mb-1">
+                                        <span class="fw-bold text-muted">ÁREA:</span>
+                                        <span class="fw-bold">{{ $planilla['encabezado']['area'] }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="fw-bold text-muted">CURSO:</span>
+                                        <span class="fw-bold text-primary">{{ $planilla['encabezado']['curso'] }}</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -106,16 +199,21 @@
             @if (empty($planilla['columnas']))
                 <div class="text-center py-5 text-muted">
                     <i class="fa-solid fa-duotone fa-calendar-xmark fa-3x mb-3 text-secondary"></i>
-                    <h5 class="fw-bold">No existen asistencias registradas en este periodo</h5>
+                    <h5 class="fw-bold">
+                        No existen asistencias registradas
+                        {{ $mesFiltroActual ? "en {$planilla['encabezado']['mes_filtro_nombre']}" : 'en este periodo' }}
+                    </h5>
                     <p class="mb-0">
-                        Cuando se registren asistencias dentro de las fechas del periodo
+                        Cuando se registren asistencias dentro de las fechas seleccionadas
                         (<b>{{ $planilla['encabezado']['gestion_periodo'] }}</b>), la matriz se generará automáticamente.
                     </p>
                 </div>
             @else
                 {{-- TABLA MATRICIAL DE ASISTENCIA --}}
                 <div class="table-responsive">
-                    <table class="table table-bordered table-hover w-100 mb-0 tabla-planilla" id="tabla-planilla-web">
+                    <table
+                        class="table table-bordered table-hover w-100 mb-0 tabla-planilla {{ $esCombinada ? 'tabla-planilla-combinada' : '' }}"
+                        id="tabla-planilla-web">
                         <thead>
                             {{-- NIVEL 1: MESES Y RECUENTO --}}
                             <tr class="text-center align-middle table-secondary">
@@ -132,7 +230,12 @@
                             <tr class="text-center align-middle">
                                 <th colspan="2" class="text-end pe-2 fw-bold">DÍA</th>
                                 @foreach ($planilla['columnas'] as $col)
-                                    <th title="Fecha: {{ $col['fecha_completa'] }} | Hora: {{ $col['hora_inicio'] }}">
+                                    @php
+                                        $tituloCol = $esCombinada
+                                            ? "Asignatura: {$col['asignatura_nombre']} | Fecha: {$col['fecha_completa']} | Hora: {$col['hora_inicio']}"
+                                            : "Fecha: {$col['fecha_completa']} | Hora: {$col['hora_inicio']}";
+                                    @endphp
+                                    <th title="{{ $tituloCol }}">
                                         <div class="th-vertical">{{ $col['etiqueta_dia'] }}</div>
                                     </th>
                                 @endforeach
@@ -170,7 +273,7 @@
                                 </th>
                                 @foreach ($planilla['columnas'] as $col)
                                     <th class="celda-asistencia"
-                                        title="{{ $col['fecha_completa'] }} ({{ $col['denominacion_horario'] }})">
+                                        title="{{ $col['fecha_completa'] }} ({{ $col['denominacion_horario'] }}){{ $esCombinada ? ' - ' . $col['materia_nombre'] : '' }}">
                                         {{ $col['dia_numero'] }}
                                     </th>
                                 @endforeach
@@ -198,7 +301,6 @@
                                         @endif
                                     </td>
 
-                                    {{-- Celdas de cada fecha/clase --}}
                                     @foreach ($est['asistencias'] as $idxCol => $celda)
                                         @php
                                             $colInfo = $planilla['columnas'][$idxCol];
@@ -212,7 +314,12 @@
                                                 default => '',
                                             };
 
-                                            $tooltip = "{$colInfo['fecha_completa']} ({$colInfo['etiqueta_dia']}): ";
+                                            $prefijoAsig =
+                                                $esCombinada && !empty($colInfo['materia_nombre'])
+                                                    ? "[{$colInfo['materia_nombre']}] "
+                                                    : '';
+                                            $tooltip = "{$prefijoAsig}{$colInfo['fecha_completa']} ({$colInfo['etiqueta_dia']}): ";
+
                                             if (!$celda['registrado']) {
                                                 $tooltip .= 'Sin registro en esta fecha';
                                             } elseif ($celda['tipo'] === 'ATRASO' && $celda['tiempo_atraso'] > 0) {
@@ -243,7 +350,7 @@
                                         </td>
                                     @endforeach
 
-                                    {{-- 6 Columnas de Recuento Individual --}}
+                                    {{-- 7 Columnas de Recuento Individual --}}
                                     <td class="col-recuento">{{ $est['totales']['PRESENTE'] }}</td>
                                     <td class="col-recuento {{ $est['totales']['ATRASO'] > 0 ? 'text-warning' : '' }}">
                                         {{ $est['totales']['ATRASO'] }}
@@ -272,6 +379,10 @@
             @endif
         </div>
     </div>
+
+    @if ($tieneCombinables)
+        @include('listas_asignaturas.planilla_combinada_modal')
+    @endif
 @endsection
 
 @section('scripts')

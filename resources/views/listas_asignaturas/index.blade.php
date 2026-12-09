@@ -5,6 +5,11 @@
         <h1 class="text-info fw-bold mb-0">
             <i class="fa-solid fa-duotone fa-book-reader me-2"></i>{{ $head_title }}
         </h1>
+
+        <a class="btn btn-info text-dark fw-semibold shadow-sm"
+            href="{{ route('listas_asignaturas.planilla_combinada.selector') }}">
+            <i class="fa-solid fa-duotone fa-layer-group me-1"></i> Planilla Combinada
+        </a>
     </div>
 
     <p class="text-justify mb-4">

@@ -303,17 +303,18 @@ class ListaAsignatura extends Model
     }
 
     /**
-     * Obtiene la lista de asignatura con todos los metadatos institucionales 
-     * (Gestión, Periodo, Docente, Área, Campo, Asignatura) y las asistencias 
-     * registradas estrictamente dentro de las fechas de inicio y fin del periodo.
+     * Obtiene la lista de asignatura con todos los metadatos institucionales
+     * necesarios para renderizar una planilla individual.
      */
     public function get_datos_planilla_asistencia(int $id_lista_asignatura)
     {
-        $lista = $this->with([
+        return $this->with([
             'asignatura:id_asignatura,id_materia,id_area,id_aula,id_nivel,id_coordinacion,id_curso,asignatura,tipo_calificacion,tipo_bloque,estado',
+            'asignatura.materia:id_materia,materia,abreviatura,posicion_ordinal,estado',
             'asignatura.area:id_area,id_campo,area,estado',
             'asignatura.area.campo:id_campo,campo,estado',
             'asignatura.curso:id_curso,curso,estado',
+            'asignatura.nivel:id_nivel,nivel,estado',
 
             'periodo:id_periodo,id_gestion,periodo,fecha_inicio,fecha_fin,posicion_ordinal,estado',
             'periodo.gestion:id_gestion,anio,estado',
@@ -321,37 +322,116 @@ class ListaAsignatura extends Model
             'docente:id_docente,id_persona,estado',
             'docente.persona:id_persona,apellido_paterno,apellido_materno,nombres,estado',
         ])->findOrFail($id_lista_asignatura);
+    }
 
-        $fechaInicio = $lista->periodo->fecha_inicio;
-        $fechaFin = $lista->periodo->fecha_fin;
+    /**
+     * Obtiene múltiples listas de asignaturas con todos sus metadatos institucionales
+     * ordenadas jerárquicamente por materia y nombre de asignatura.
+     */
+    public function get_listas_para_planilla_combinada(array $ids_listas)
+    {
+        return $this::select('listas_asignaturas.*')
+            ->join('asignaturas', 'listas_asignaturas.id_asignatura', '=', 'asignaturas.id_asignatura')
+            ->leftJoin('materias', 'asignaturas.id_materia', '=', 'materias.id_materia')
+            ->with([
+                'asignatura:id_asignatura,id_materia,id_area,id_aula,id_nivel,id_coordinacion,id_curso,asignatura,tipo_calificacion,tipo_bloque,estado',
+                'asignatura.materia:id_materia,materia,abreviatura,posicion_ordinal,estado',
+                'asignatura.area:id_area,id_campo,area,estado',
+                'asignatura.area.campo:id_campo,campo,estado',
+                'asignatura.curso:id_curso,curso,estado',
+                'asignatura.nivel:id_nivel,nivel,estado',
 
-        // Cargamos las asistencias registradas dentro del rango del periodo, 
-        // ordenadas cronológicamente por fecha y luego por hora_inicio del bloque horario
-        $lista->load([
-            'estudiantes_asistencias' => function ($query) use ($fechaInicio, $fechaFin) {
-                $query->select('estudiantes_asistencias.*')
-                    ->join(
-                        'horarios_asignaturas',
-                        'estudiantes_asistencias.id_horario_asignatura',
-                        '=',
-                        'horarios_asignaturas.id_horario_asignatura'
-                    )
-                    ->where('estudiantes_asistencias.estado', 1)
-                    ->when($fechaInicio && $fechaFin, function ($q) use ($fechaInicio, $fechaFin) {
-                        $q->whereDate('estudiantes_asistencias.fecha', '>=', $fechaInicio)
-                            ->whereDate('estudiantes_asistencias.fecha', '<=', $fechaFin);
-                    })
-                    ->with([
-                        'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,estado',
-                        'detalles_estudiantes_asistencias:id_estudiante_asistencia,id_estudiante,tipo,tiempo_atraso,justificacion_permiso,id_estudiante_licencia,id_estudiante_suspension',
-                        'detalles_estudiantes_asistencias.estudiante_licencia:id_estudiante_licencia,id_estudiante,tipo,justificacion,fecha_inicio,fecha_fin,evidencia,estado',
-                        'detalles_estudiantes_asistencias.estudiante_suspension:id_estudiante_suspension,id_estudiante,motivo,fecha_inicio,fecha_fin,evidencia,estado'
-                    ])
-                    ->orderBy('estudiantes_asistencias.fecha', 'ASC')
-                    ->orderBy('horarios_asignaturas.hora_inicio', 'ASC');
-            }
-        ]);
+                'periodo:id_periodo,id_gestion,periodo,fecha_inicio,fecha_fin,posicion_ordinal,estado',
+                'periodo.gestion:id_gestion,anio,estado',
 
-        return $lista;
+                'docente:id_docente,id_persona,estado',
+                'docente.persona:id_persona,apellido_paterno,apellido_materno,nombres,estado',
+            ])
+            ->whereIn('listas_asignaturas.id_lista_asignatura', $ids_listas)
+            ->orderBy('materias.posicion_ordinal', 'ASC')
+            ->orderBy('asignaturas.asignatura', 'ASC')
+            ->get();
+    }
+
+    /**
+     * Consulta unificada de asistencias para 1 o N listas dentro del rango del periodo
+     * (y opcionalmente filtradas por un mes específico), ordenadas cronológicamente
+     * por fecha y hora de inicio del bloque horario.
+     */
+    public function get_asistencias_para_planilla(array $ids_listas, ?string $fechaInicio, ?string $fechaFin, ?int $mesFiltro = null)
+    {
+        return EstudianteAsistencia::select('estudiantes_asistencias.*')
+            ->join(
+                'horarios_asignaturas',
+                'estudiantes_asistencias.id_horario_asignatura',
+                '=',
+                'horarios_asignaturas.id_horario_asignatura'
+            )
+            ->whereIn('estudiantes_asistencias.id_lista_asignatura', $ids_listas)
+            ->where('estudiantes_asistencias.estado', 1)
+            ->when($fechaInicio && $fechaFin, function ($q) use ($fechaInicio, $fechaFin) {
+                $q->whereDate('estudiantes_asistencias.fecha', '>=', $fechaInicio)
+                    ->whereDate('estudiantes_asistencias.fecha', '<=', $fechaFin);
+            })
+            ->when($mesFiltro, function ($q, $mes) {
+                $q->whereMonth('estudiantes_asistencias.fecha', $mes);
+            })
+            ->with([
+                'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,estado',
+                'detalles_estudiantes_asistencias:id_estudiante_asistencia,id_estudiante,tipo,tiempo_atraso,justificacion_permiso,id_estudiante_licencia,id_estudiante_suspension',
+                'detalles_estudiantes_asistencias.estudiante_licencia:id_estudiante_licencia,id_estudiante,tipo,justificacion,fecha_inicio,fecha_fin,evidencia,estado',
+                'detalles_estudiantes_asistencias.estudiante_suspension:id_estudiante_suspension,id_estudiante,motivo,fecha_inicio,fecha_fin,evidencia,estado',
+            ])
+            ->orderBy('estudiantes_asistencias.fecha', 'ASC')
+            ->orderBy('horarios_asignaturas.hora_inicio', 'ASC')
+            ->orderBy('estudiantes_asistencias.id_estudiante_asistencia', 'ASC')
+            ->get();
+    }
+
+    /**
+     * Obtiene las listas activas de bloque 'curso' (con id_curso no nulo)
+     * asignadas a un docente en un periodo específico, respetando filtros por rol.
+     */
+    public function get_listas_combinables(int $id_docente, int $id_periodo, array $filtros = [])
+    {
+        return $this::select('listas_asignaturas.*')
+            ->join('asignaturas', 'listas_asignaturas.id_asignatura', '=', 'asignaturas.id_asignatura')
+            ->join('cursos', 'asignaturas.id_curso', '=', 'cursos.id_curso')
+            ->leftJoin('grados', 'cursos.id_grado', '=', 'grados.id_grado')
+            ->leftJoin('niveles', 'asignaturas.id_nivel', '=', 'niveles.id_nivel')
+            ->leftJoin('materias', 'asignaturas.id_materia', '=', 'materias.id_materia')
+            ->with([
+                'asignatura:id_asignatura,id_materia,id_area,id_nivel,id_coordinacion,id_curso,asignatura,tipo_bloque,estado',
+                'asignatura.materia:id_materia,materia,abreviatura,posicion_ordinal',
+                'asignatura.area:id_area,area,abreviatura',
+                'asignatura.curso:id_curso,curso',
+                'asignatura.nivel:id_nivel,nivel',
+            ])
+            ->withCount([
+                'estudiantes_asistencias as asistencias_activas_count' => fn($q) => $q->where('estado', 1)
+            ])
+            ->where('listas_asignaturas.estado', 1)
+            ->where('listas_asignaturas.id_docente', $id_docente)
+            ->where('listas_asignaturas.id_periodo', $id_periodo)
+            ->where('asignaturas.tipo_bloque', 'curso')
+            ->whereNotNull('asignaturas.id_curso')
+            ->when(
+                $filtros['nivel'] ?? null,
+                fn($q, $valor) => $q->where('asignaturas.id_nivel', $valor)
+            )
+            ->when(
+                $filtros['coordinacion'] ?? null,
+                fn($q, $valor) => $q->where('asignaturas.id_coordinacion', $valor)
+            )
+            ->when(
+                $filtros['curso'] ?? null,
+                fn($q, $valor) => $q->where('asignaturas.id_curso', $valor)
+            )
+            ->orderBy('niveles.posicion_ordinal', 'ASC')
+            ->orderBy('grados.posicion_ordinal', 'ASC')
+            ->orderBy('cursos.curso', 'ASC')
+            ->orderBy('materias.posicion_ordinal', 'ASC')
+            ->orderBy('asignaturas.asignatura', 'ASC')
+            ->get();
     }
 }

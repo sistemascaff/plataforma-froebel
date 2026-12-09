@@ -6,6 +6,20 @@
         const PLANILLA = @json($planilla);
         const RUTA_DETALLE_ASISTENCIA = "{{ route('estudiantes_asistencias.detalles', ':id') }}";
 
+        // Filtro mensual dinámico (preserva los parámetros actuales como listas[])
+        const selectMesPlanilla = document.getElementById('filtro-mes-planilla');
+        if (selectMesPlanilla) {
+            selectMesPlanilla.addEventListener('change', function() {
+                const url = new URL(window.location.href);
+                if (this.value) {
+                    url.searchParams.set('mes', this.value);
+                } else {
+                    url.searchParams.delete('mes');
+                }
+                window.location.href = url.toString();
+            });
+        }
+
         // Función auxiliar para escapar caracteres HTML por seguridad
         function escaparHtml(texto) {
             if (!texto) return '';
@@ -185,6 +199,14 @@
                 const urlDetalleAsistencia = RUTA_DETALLE_ASISTENCIA.replace(':id', celda
                     .id_estudiante_asistencia);
 
+                const bloqueAsignatura = PLANILLA.es_combinada && columna.asignatura_nombre ?
+                    `<div class="col-12 mt-2">
+                           <span class="text-muted small fw-bold d-block">ASIGNATURA:</span>
+                           <span class="badge bg-primary me-1">${escaparHtml(columna.materia_abreviatura)}</span>
+                           <span class="fw-semibold">${escaparHtml(columna.asignatura_nombre)}</span>
+                       </div>` :
+                    '';
+
                 const contenidoSwal = `
                     <div class="text-start fs-6">
                         <div class="p-3 rounded border bg-body-tertiary mb-3 shadow-sm">
@@ -206,6 +228,7 @@
                                     <span class="text-muted small fw-bold d-block">PERIODO / HORARIO:</span>
                                     <span class="fw-semibold">${periodoHorario}</span>
                                 </div>
+                                ${bloqueAsignatura}
                             </div>
                         </div>
 
@@ -354,10 +377,16 @@
                         });
                     }
 
-                    // Dejamos la Columna 1 para el logo y centramos/distribuimos los textos desde la Columna 2
+                    const esCombinada = Boolean(PLANILLA.es_combinada);
+                    const textoGestion = PLANILLA.encabezado.mes_filtro ?
+                        `${PLANILLA.encabezado.gestion_periodo} (${PLANILLA.encabezado.mes_filtro_nombre})` :
+                        PLANILLA.encabezado.gestion_periodo;
+
                     sheet.mergeCells(1, 2, 1, colFinTabla);
                     const cellTitulo = sheet.getCell(1, 2);
-                    cellTitulo.value = 'PLANILLA DE ASISTENCIA';
+                    cellTitulo.value = esCombinada ?
+                        'PLANILLA COMBINADA DE ASISTENCIA' :
+                        'PLANILLA DE ASISTENCIA';
                     cellTitulo.font = {
                         name: 'Arial',
                         size: 12,
@@ -381,47 +410,87 @@
                     };
 
                     sheet.mergeCells(2, colMitad + 1, 2, colFinTabla);
-                    sheet.getCell(2, colMitad + 1).value =
-                        `GESTIÓN: ${PLANILLA.encabezado.gestion_periodo}`;
+                    sheet.getCell(2, colMitad + 1).value = `GESTIÓN: ${textoGestion}`;
                     sheet.getCell(2, colMitad + 1).font = {
                         name: 'Arial',
                         size: 9,
                         bold: true
                     };
 
-                    // Fila 3: Docente | Área
-                    sheet.mergeCells(3, 2, 3, colMitad);
-                    sheet.getCell(3, 2).value = `DOCENTE: ${PLANILLA.encabezado.docente}`;
-                    sheet.getCell(3, 2).font = {
-                        name: 'Arial',
-                        size: 9,
-                        bold: true
-                    };
+                    if (esCombinada) {
+                        // Fila 3: Docente | Curso
+                        sheet.mergeCells(3, 2, 3, colMitad);
+                        sheet.getCell(3, 2).value = `DOCENTE: ${PLANILLA.encabezado.docente}`;
+                        sheet.getCell(3, 2).font = {
+                            name: 'Arial',
+                            size: 9,
+                            bold: true
+                        };
 
-                    sheet.mergeCells(3, colMitad + 1, 3, colFinTabla);
-                    sheet.getCell(3, colMitad + 1).value = `ÁREA: ${PLANILLA.encabezado.area}`;
-                    sheet.getCell(3, colMitad + 1).font = {
-                        name: 'Arial',
-                        size: 9,
-                        bold: true
-                    };
+                        sheet.mergeCells(3, colMitad + 1, 3, colFinTabla);
+                        sheet.getCell(3, colMitad + 1).value =
+                            `CURSO: ${PLANILLA.encabezado.curso} (${PLANILLA.encabezado.nivel})`;
+                        sheet.getCell(3, colMitad + 1).font = {
+                            name: 'Arial',
+                            size: 9,
+                            bold: true
+                        };
 
-                    // Fila 4: Campo | Curso (Asignatura)
-                    sheet.mergeCells(4, 2, 4, colMitad);
-                    sheet.getCell(4, 2).value = `CAMPO: ${PLANILLA.encabezado.campo}`;
-                    sheet.getCell(4, 2).font = {
-                        name: 'Arial',
-                        size: 9,
-                        bold: true
-                    };
+                        // Fila 4: Leyenda de Asignaturas Incluidas (ancho completo con wrapText)
+                        const listaLeyenda = (PLANILLA.encabezado.asignaturas_incluidas || [])
+                            .map(a => a.abreviatura ? `[${a.abreviatura}] ${a.materia}` : a.materia)
+                            .join('  |  ');
 
-                    sheet.mergeCells(4, colMitad + 1, 4, colFinTabla);
-                    sheet.getCell(4, colMitad + 1).value = `CURSO: ${PLANILLA.encabezado.curso}`;
-                    sheet.getCell(4, colMitad + 1).font = {
-                        name: 'Arial',
-                        size: 9,
-                        bold: true
-                    };
+                        sheet.mergeCells(4, 2, 4, colFinTabla);
+                        const cellAsigs = sheet.getCell(4, 2);
+                        cellAsigs.value = `ASIGNATURAS INCLUIDAS: ${listaLeyenda}`;
+                        cellAsigs.font = {
+                            name: 'Arial',
+                            size: 8.5,
+                            bold: true
+                        };
+                        cellAsigs.alignment = {
+                            horizontal: 'left',
+                            vertical: 'middle',
+                            wrapText: true
+                        };
+                        sheet.getRow(4).height = listaLeyenda.length > 110 ? 28 : 18;
+                    } else {
+                        // Fila 3: Docente | Área
+                        sheet.mergeCells(3, 2, 3, colMitad);
+                        sheet.getCell(3, 2).value = `DOCENTE: ${PLANILLA.encabezado.docente}`;
+                        sheet.getCell(3, 2).font = {
+                            name: 'Arial',
+                            size: 9,
+                            bold: true
+                        };
+
+                        sheet.mergeCells(3, colMitad + 1, 3, colFinTabla);
+                        sheet.getCell(3, colMitad + 1).value = `ÁREA: ${PLANILLA.encabezado.area}`;
+                        sheet.getCell(3, colMitad + 1).font = {
+                            name: 'Arial',
+                            size: 9,
+                            bold: true
+                        };
+
+                        // Fila 4: Campo | Curso (Asignatura)
+                        sheet.mergeCells(4, 2, 4, colMitad);
+                        sheet.getCell(4, 2).value = `CAMPO: ${PLANILLA.encabezado.campo}`;
+                        sheet.getCell(4, 2).font = {
+                            name: 'Arial',
+                            size: 9,
+                            bold: true
+                        };
+
+                        sheet.mergeCells(4, colMitad + 1, 4, colFinTabla);
+                        sheet.getCell(4, colMitad + 1).value =
+                            `CURSO: ${PLANILLA.encabezado.curso}`;
+                        sheet.getCell(4, colMitad + 1).font = {
+                            name: 'Arial',
+                            size: 9,
+                            bold: true
+                        };
+                    }
 
                     // ================================================================
                     // B. ENCABEZADOS DE LA TABLA MATRICIAL (Filas 6, 7 y 8)
@@ -766,7 +835,7 @@
                     }
 
                     sheet.getColumn(1).width =
-                    9; // Espacio suficiente para N° y el logo en la esquina superior
+                        9; // Espacio suficiente para N° y el logo en la esquina superior
                     sheet.getColumn(2).width = 36; // Nombre Completo
                     for (let c = colInicioClases; c <= colFinClases; c++) {
                         sheet.getColumn(c).width = 3.8;
@@ -781,10 +850,15 @@
                     });
                     const url = window.URL.createObjectURL(blob);
                     const a = document.createElement('a');
+                    const prefijoArchivo = PLANILLA.es_combinada ?
+                        'Planilla_Combinada' :
+                        'Planilla_Asistencia';
+                    const sufijoMes = PLANILLA.encabezado.mes_filtro ?
+                        `_${PLANILLA.encabezado.mes_filtro_nombre}` :
+                        '';
                     const nombreLimpio = (
-                            `Planilla_Asistencia_${PLANILLA.encabezado.curso}_${PLANILLA.encabezado.gestion_periodo}`
-                        )
-                        .replace(/[^a-zA-Z0-9_\-]/g, '_');
+                        `${prefijoArchivo}_${PLANILLA.encabezado.curso}_${PLANILLA.encabezado.gestion_periodo}${sufijoMes}`
+                    ).replace(/[^a-zA-Z0-9_\-]/g, '_');
                     a.href = url;
                     a.download = `${nombreLimpio}.xlsx`;
                     document.body.appendChild(a);

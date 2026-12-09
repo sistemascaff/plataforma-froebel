@@ -16,6 +16,13 @@
                 href="{{ route('listas_asignaturas.planilla_asistencia', $lista_asignatura->id_lista_asignatura) }}">
                 <i class="fa-solid fa-duotone fa-table-list me-1"></i> Planilla de asistencia
             </a>
+
+            @if (isset($listas_combinables) && $listas_combinables->isNotEmpty())
+                <button type="button" class="btn btn-info text-dark fw-semibold shadow-sm" data-bs-toggle="modal"
+                    data-bs-target="#modalPlanillaCombinada">
+                    <i class="fa-solid fa-duotone fa-layer-group me-1"></i> Combinar Planillas
+                </button>
+            @endif
         </div>
     </div>
 
@@ -58,6 +65,10 @@
         @include('listas_asignaturas.details_modal_cursos')
     @endif
 
+    @if (isset($listas_combinables) && $listas_combinables->isNotEmpty())
+        @include('listas_asignaturas.planilla_combinada_modal')
+    @endif
+    
     @include('components.app.img_modal')
 @endsection
 

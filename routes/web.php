@@ -145,6 +145,12 @@ Route::middleware(['session.acceso'])->group(function () {
             Route::get('listas_asignaturas', 'view_index')->name('listas_asignaturas.index');
             Route::get('listas_asignaturas/horario_docente', 'horario_docente')->name('listas_asignaturas.horario_docente');
             Route::get('listas_asignaturas/listar', 'listar')->name('listas_asignaturas.listar');
+
+            // Rutas para Planilla Combinada
+            Route::get('listas_asignaturas/planilla_combinada/selector', 'view_selector_combinada')->name('listas_asignaturas.planilla_combinada.selector');
+            Route::get('listas_asignaturas/planilla_combinada/combinables', 'listar_combinables')->name('listas_asignaturas.planilla_combinada.combinables');
+            Route::get('listas_asignaturas/planilla_combinada', 'view_planilla_combinada')->name('listas_asignaturas.planilla_combinada');
+
             Route::get('listas_asignaturas/{lista_asignatura}', 'mostrar')->name('listas_asignaturas.mostrar');
             Route::get('listas_asignaturas/{lista_asignatura}/detalles', 'view_details')->name('listas_asignaturas.detalles');
             Route::get('listas_asignaturas/{lista_asignatura}/planilla_asistencia', 'view_planilla_asistencia')->name('listas_asignaturas.planilla_asistencia');
