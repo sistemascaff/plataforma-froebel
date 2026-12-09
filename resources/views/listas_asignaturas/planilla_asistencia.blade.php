@@ -209,6 +209,17 @@
                     </p>
                 </div>
             @else
+                @php
+                    $indicesInicioMes = [];
+                    $indicesFinMes = [];
+                    $acumuladoCol = 0;
+
+                    foreach ($planilla['meses'] as $grupoMes) {
+                        $indicesInicioMes[] = $acumuladoCol;
+                        $acumuladoCol += $grupoMes['colspan'];
+                        $indicesFinMes[] = $acumuladoCol - 1;
+                    }
+                @endphp
                 {{-- TABLA MATRICIAL DE ASISTENCIA --}}
                 <div class="table-responsive">
                     <table
@@ -219,11 +230,12 @@
                             <tr class="text-center align-middle table-secondary">
                                 <th colspan="2" class="text-end pe-2 fw-bold">MES</th>
                                 @foreach ($planilla['meses'] as $grupoMes)
-                                    <th colspan="{{ $grupoMes['colspan'] }}" class="fw-bold text-uppercase">
+                                    <th colspan="{{ $grupoMes['colspan'] }}"
+                                        class="fw-bold text-uppercase borde-mes-inicio borde-mes-fin">
                                         {{ $grupoMes['mes'] }}
                                     </th>
                                 @endforeach
-                                <th colspan="7" class="fw-bold text-uppercase">RECUENTO</th>
+                                <th colspan="8" class="fw-bold text-uppercase">RECUENTO</th>
                             </tr>
 
                             {{-- NIVEL 2: DÍAS DE LA SEMANA (VERTICAL) Y ETIQUETAS DE RECUENTO (VERTICAL) --}}
@@ -231,34 +243,49 @@
                                 <th colspan="2" class="text-end pe-2 fw-bold">DÍA</th>
                                 @foreach ($planilla['columnas'] as $col)
                                     @php
+                                        $claseBordeMes =
+                                            (in_array($loop->index, $indicesInicioMes) ? 'borde-mes-inicio ' : '') .
+                                            (in_array($loop->index, $indicesFinMes) ? 'borde-mes-fin' : '');
                                         $tituloCol = $esCombinada
                                             ? "Asignatura: {$col['asignatura_nombre']} | Fecha: {$col['fecha_completa']} | Hora: {$col['hora_inicio']}"
                                             : "Fecha: {$col['fecha_completa']} | Hora: {$col['hora_inicio']}";
                                     @endphp
-                                    <th title="{{ $tituloCol }}">
+                                    <th class="{{ $claseBordeMes }}" data-bs-toggle="tooltip" data-bs-placement="top"
+                                        title="{{ $tituloCol }}">
                                         <div class="th-vertical">{{ $col['etiqueta_dia'] }}</div>
                                     </th>
                                 @endforeach
-                                <th class="table-secondary" title="Presentes (.)">
+                                <th class="table-secondary" title="Presentes (.)" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
                                     <div class="th-vertical">PRESENTES (.)</div>
                                 </th>
-                                <th class="table-secondary" title="Atrasos (A)">
+                                <th class="table-secondary" title="Atrasos (A)" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
                                     <div class="th-vertical">ATRASOS (A)</div>
                                 </th>
-                                <th class="table-secondary" title="Faltas (F)">
+                                <th class="table-secondary" title="Faltas (F)" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
                                     <div class="th-vertical">FALTAS (F)</div>
                                 </th>
-                                <th class="table-secondary" title="Licencias (L)">
+                                <th class="table-secondary" title="Licencias (L)" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
                                     <div class="th-vertical">LICENCIAS (L)</div>
                                 </th>
-                                <th class="table-secondary" title="Permisos (P)">
+                                <th class="table-secondary" title="Permisos (P)" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
                                     <div class="th-vertical">PERMISOS (P)</div>
                                 </th>
-                                <th class="table-secondary" title="Suspendidos (S)">
+                                <th class="table-secondary" title="Suspendidos (S)" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
                                     <div class="th-vertical">SUSPENDIDOS (S)</div>
                                 </th>
-                                <th class="table-secondary" title="Otros (O)">
+                                <th class="table-secondary" title="Otros (O)" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
                                     <div class="th-vertical">OTROS (O)</div>
+                                </th>
+                                <th class="table-secondary" title="TOTAL" data-bs-toggle="tooltip"
+                                    data-bs-placement="top">
+                                    <div class="th-vertical">TOTAL</div>
                                 </th>
                             </tr>
 
@@ -272,8 +299,14 @@
                                     </div>
                                 </th>
                                 @foreach ($planilla['columnas'] as $col)
-                                    <th class="celda-asistencia"
-                                        title="{{ $col['fecha_completa'] }} ({{ $col['denominacion_horario'] }}){{ $esCombinada ? ' - ' . $col['materia_nombre'] : '' }}">
+                                    @php
+                                        $claseBordeMes =
+                                            (in_array($loop->index, $indicesInicioMes) ? 'borde-mes-inicio ' : '') .
+                                            (in_array($loop->index, $indicesFinMes) ? 'borde-mes-fin' : '');
+                                    @endphp
+                                    <th class="celda-asistencia {{ $claseBordeMes }}"
+                                        title="{{ $col['fecha_completa'] }} ({{ $col['denominacion_horario'] }}){{ $esCombinada ? ' - ' . $col['materia_nombre'] : '' }}"
+                                        data-bs-toggle="tooltip" data-bs-placement="top">
                                         {{ $col['dia_numero'] }}
                                     </th>
                                 @endforeach
@@ -284,6 +317,7 @@
                                 <th class="table-secondary col-recuento text-primary">P</th>
                                 <th class="table-secondary col-recuento">S</th>
                                 <th class="table-secondary col-recuento text-secondary">O</th>
+                                <th class="table-secondary col-recuento fw-bold">Σ</th>
                             </tr>
                         </thead>
 
@@ -343,8 +377,13 @@
                                                 $tooltip .= "{$celda['tipo']} - Clic para ver detalles";
                                             }
                                         @endphp
-                                        <td class="celda-asistencia {{ $colorClase }} {{ $celda['registrado'] ? 'celda-interactiva' : '' }}"
-                                            title="{{ $tooltip }}"
+                                        @php
+                                            $claseBordeMes =
+                                                (in_array($idxCol, $indicesInicioMes) ? 'borde-mes-inicio ' : '') .
+                                                (in_array($idxCol, $indicesFinMes) ? 'borde-mes-fin' : '');
+                                        @endphp
+                                        <td class="celda-asistencia {{ $colorClase }} {{ $claseBordeMes }} {{ $celda['registrado'] ? 'celda-interactiva' : '' }}"
+                                            data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $tooltip }}"
                                             @if ($celda['registrado']) data-est-idx="{{ $idxEst }}" data-col-idx="{{ $idxCol }}" @endif>
                                             {{ $celda['simbolo'] }}
                                         </td>
@@ -370,6 +409,9 @@
                                     </td>
                                     <td class="col-recuento {{ $est['totales']['OTROS'] > 0 ? 'text-secondary' : '' }}">
                                         {{ $est['totales']['OTROS'] }}
+                                    </td>
+                                    <td class="col-recuento fw-bold table-secondary">
+                                        {{ $est['totales']['TOTAL'] }}
                                     </td>
                                 </tr>
                             @endforeach

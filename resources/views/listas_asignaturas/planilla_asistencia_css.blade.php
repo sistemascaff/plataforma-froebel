@@ -98,6 +98,28 @@
         background-color: #212529 !important;
     }
 
+    /* Separadores gruesos de inicio y fin de mes */
+    .tabla-planilla th.borde-mes-inicio,
+    .tabla-planilla td.borde-mes-inicio {
+        border-left: 2.5px solid #212529 !important;
+    }
+
+    .tabla-planilla th.borde-mes-fin,
+    .tabla-planilla td.borde-mes-fin {
+        border-right: 2.5px solid #212529 !important;
+    }
+
+    /* Ajuste automático para modo oscuro (Bootstrap 5) */
+    [data-bs-theme="dark"] .tabla-planilla th.borde-mes-inicio,
+    [data-bs-theme="dark"] .tabla-planilla td.borde-mes-inicio {
+        border-left-color: #adb5bd !important;
+    }
+
+    [data-bs-theme="dark"] .tabla-planilla th.borde-mes-fin,
+    [data-bs-theme="dark"] .tabla-planilla td.borde-mes-fin {
+        border-right-color: #adb5bd !important;
+    }
+
     /* ====================================================================
        REGLAS EXCLUSIVAS PARA IMPRESIÓN / CTRL + P / GUARDAR COMO PDF
        Fuerza modo claro independientemente de si el usuario está en dark mode
@@ -266,6 +288,16 @@
 
         .tabla-planilla .text-secondary {
             color: #6c757d !important;
+        }
+
+        .tabla-planilla th.borde-mes-inicio,
+        .tabla-planilla td.borde-mes-inicio {
+            border-left: 2pt solid #000 !important;
+        }
+
+        .tabla-planilla th.borde-mes-fin,
+        .tabla-planilla td.borde-mes-fin {
+            border-right: 2pt solid #000 !important;
         }
     }
 </style>

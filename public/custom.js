@@ -11,7 +11,7 @@ function matchFlexible(params, data) {
     if ($.trim(params.term) === '') {
         return data;
     }
-    
+
     // Omitir si la opción no tiene texto
     if (typeof data.text === 'undefined') {
         return null;
@@ -27,7 +27,7 @@ function matchFlexible(params, data) {
     if (coincideTodas) {
         return data;
     }
-    
+
     return null;
 }
 
@@ -162,6 +162,13 @@ $(document).ready(function () {
 
     // Cargar el tema al iniciar
     loadTheme();
+
+    // Inicialización global y dinámica de Tooltips (Bootstrap 5)
+    new bootstrap.Tooltip(document.body, {
+        selector: '[data-bs-toggle="tooltip"]',
+        container: 'body',
+        trigger: 'hover'
+    });
 });
 
 // ─── VISUALIZADOR DE IMÁGENES GLOBAL ─────────────────────────────────────────

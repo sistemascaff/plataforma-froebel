@@ -299,6 +299,9 @@
             if (temaBodyPrevio) {
                 bodyEl.setAttribute('data-bs-theme', 'light');
             }
+
+            // Eliminar tooltips de Bootstrap 5 antes de imprimir para evitar que se muestren sobre la planilla
+            document.querySelectorAll('.tooltip').forEach(element => element.remove());
         });
 
         window.addEventListener('afterprint', function() {
@@ -354,7 +357,7 @@
                     const colInicioClases = 3; // Columna C (1=A: N°, 2=B: Nombre Completo)
                     const colFinClases = colInicioClases + totalClases - 1;
                     const colInicioRecuento = colFinClases + 1;
-                    const colFinTabla = colInicioRecuento + 6; // 7 columnas de recuento
+                    const colFinTabla = colInicioRecuento + 7; // 8 columnas de recuento
 
                     // ================================================================
                     // A. ENCABEZADO INSTITUCIONAL CON LOGO A LA IZQUIERDA (Filas 1 a 4)
@@ -652,6 +655,10 @@
                         {
                             titulo: 'OTROS',
                             sigla: 'O'
+                        },
+                        {
+                            titulo: 'TOTAL',
+                            sigla: 'Σ'
                         }
                     ];
 
@@ -741,7 +748,8 @@
                             est.totales.LICENCIA,
                             est.totales.PERMISO,
                             est.totales.SUSPENDIDO,
-                            est.totales.OTROS
+                            est.totales.OTROS,
+                            est.totales.TOTAL
                         ];
 
                         valoresTotales.forEach((val, idx) => {

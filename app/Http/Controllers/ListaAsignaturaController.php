@@ -1035,7 +1035,7 @@ class ListaAsignaturaController extends Controller
             }
         }
 
-        // 6. Construir filas de estudiantes y sus 7 contadores
+        // 6. Construir filas de estudiantes y sus 7 contadores + TOTAL
         $filasEstudiantes = [];
         foreach ($estudiantesInvolucrados as $index => $estudiante) {
             $idEst = $estudiante->id_estudiante;
@@ -1087,6 +1087,9 @@ class ListaAsignaturaController extends Controller
                     ];
                 }
             }
+
+            // Sumatoria de todos los estados registrados del estudiante
+            $contadores['TOTAL'] = array_sum($contadores);
 
             $filasEstudiantes[] = [
                 'numero'            => $index + 1,
