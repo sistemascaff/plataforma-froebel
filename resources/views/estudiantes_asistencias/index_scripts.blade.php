@@ -141,7 +141,7 @@
                     data: "lista_asignatura.periodo",
                     className: "align-middle",
                     render: function(data, type, row, meta) {
-                        return `${data.gestion.anio} - ${data.periodo}`
+                        return `${data.gestion.anio} <span class="badge bg-light text-dark border">${data.periodo}</span>`
                     }
                 },
                 {
@@ -276,18 +276,25 @@
                     data: null,
                     orderable: false,
                     searchable: false,
+                    className: "text-center align-middle",
                     render: function(data, type, row) {
                         const url_detalles =
                             "{{ route('estudiantes_asistencias.detalles', ':id') }}"
                             .replace(':id', row.id_estudiante_asistencia);
-
+                        const url_planilla =
+                            "{{ route('listas_asignaturas.planilla_asistencia', ':id') }}"
+                            .replace(':id', row.id_lista_asignatura);
                         return `
-                            <div class="btn-group" role="group">
-                                <a class="btn btn-primary btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer"
-                                    data-bs-toggle="tooltip" title="Detalles">
-                                    <i class="fa-duotone fa-solid fa-list-check me-1"></i>Ver detalles
-                                </a>
-                            </div>`;
+                        <div class="btn-group" role="group">
+                            <a class="btn btn-primary btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer"
+                                data-bs-toggle="tooltip" title="Ver detalles de la asistencia">
+                                <i class="fa-duotone fa-solid fa-list-check"></i>
+                            </a>
+                            <a class="btn btn-success btn-sm" href="${url_planilla}" target="_blank" rel="noopener noreferrer"
+                                data-bs-toggle="tooltip" title="Ver planilla de asistencia">
+                                <i class="fa-duotone fa-solid fa-table-list"></i>
+                            </a>
+                        </div>`;
                     }
                 }
             ],

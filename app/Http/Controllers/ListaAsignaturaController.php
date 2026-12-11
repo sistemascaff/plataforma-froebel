@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Coordinacion;
 use App\Models\Curso;
 use App\Models\Docente;
 use App\Models\DetalleListaAsignatura;
 use App\Models\Estudiante;
 use App\Models\EstudianteAsistencia;
+use App\Models\Gestion;
 use App\Models\ListaAsignatura;
+use App\Models\Nivel;
 use App\Models\Periodo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -20,8 +23,30 @@ class ListaAsignaturaController extends Controller
     {
         $this->authorize('viewAny', ListaAsignatura::class);
 
+        $tipo_perfil = Auth::user()->persona?->tipo_perfil;
+        $filtros = [];
+
+        $niveles = (new Nivel())->get_all_niveles();
+        $coordinaciones = (new Coordinacion())->get_all_coordinaciones();
+        $docentes = (new Docente())->get_all_docentes();
+        $gestiones = (new Gestion())->get_all_gestiones();
+        $periodos = (new Periodo())->get_all_periodos();
+
+        if ($tipo_perfil === 'DIRECTOR DE NIVEL') {
+            $filtros['nivel'] = Auth::user()->persona?->docente?->id_nivel;
+            $cursos = (new Curso())->get_cursos($filtros);
+        } else {
+            $cursos = (new Curso())->get_all_cursos();
+        }
+
         return view('listas_asignaturas.index', [
-            'head_title' => 'LISTAS DE ASIGNATURAS'
+            'head_title' => 'LISTAS DE ASIGNATURAS',
+            'niveles' => $niveles,
+            'coordinaciones' => $coordinaciones,
+            'docentes' => $docentes,
+            'cursos' => $cursos,
+            'gestiones' => $gestiones,
+            'periodos' => $periodos
         ]);
     }
 
@@ -178,22 +203,50 @@ class ListaAsignaturaController extends Controller
         ]);
     }
 
-    public function listar()
+    public function listar(Request $request)
     {
         $this->authorize('viewAny', ListaAsignatura::class);
 
         $tipo_perfil = Auth::user()->persona?->tipo_perfil;
         $filtros = [];
-        $listas_asignaturas = null;
 
+        // Filtros dinámicos (Desde la vista)
+        if ($request->filled('id_nivel')) {
+            $filtros['nivel'] = $request->id_nivel;
+        }
+        if ($request->filled('id_coordinacion')) {
+            $filtros['coordinacion'] = $request->id_coordinacion;
+        }
+        if ($request->filled('id_curso')) {
+            $filtros['curso'] = $request->id_curso;
+        }
+        if ($request->filled('tipo_calificacion')) {
+            $filtros['tipo_calificacion'] = $request->tipo_calificacion;
+        }
+        if ($request->filled('tipo_bloque')) {
+            $filtros['tipo_bloque'] = $request->tipo_bloque;
+        }
+        if ($request->filled('id_docente')) {
+            $filtros['docente'] = $request->id_docente;
+        }
+        if ($request->filled('id_gestion')) {
+            $filtros['gestion'] = $request->id_gestion;
+        }
+        if ($request->filled('id_periodo')) {
+            $filtros['periodo'] = $request->id_periodo;
+        }
+
+        // Sobrescribimos el filtro obligatorio según el perfil del usuario autenticado
         if ($tipo_perfil === 'DIRECTOR DE NIVEL') {
             $filtros['nivel'] = Auth::user()->persona?->docente?->id_nivel;
-            $listas_asignaturas = (new ListaAsignatura())->get_listas_asignaturas($filtros);
         } elseif ($tipo_perfil === 'COORDINADOR') {
             $filtros['coordinacion'] = Auth::user()->persona?->docente?->id_coordinacion;
-            $listas_asignaturas = (new ListaAsignatura())->get_listas_asignaturas($filtros);
         } elseif ($tipo_perfil === 'DOCENTE') {
             $filtros['docente'] = Auth::user()->persona?->docente?->id_docente;
+        }
+
+        // Si hay algún filtro activo (o restricción de rol), usamos la consulta filtrada
+        if (!empty($filtros)) {
             $listas_asignaturas = (new ListaAsignatura())->get_listas_asignaturas($filtros);
         } else {
             $listas_asignaturas = (new ListaAsignatura())->get_all_listas_asignaturas();

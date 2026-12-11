@@ -154,7 +154,7 @@
                                 </td>
                                 <td class="text-center align-middle">
                                     <div class="d-flex justify-content-center gap-2 flex-wrap">
-                                        <a href="${linkLista}" class="btn btn-sm btn-primary shadow-sm" data-bs-toggle="tooltip" title="Ver información">
+                                        <a href="${linkLista}" class="btn btn-sm btn-primary shadow-sm" data-bs-toggle="tooltip" title="Ver detalles de la lista">
                                             <i class="fa-solid fa-duotone fa-list-check"></i>
                                         </a>
                                         <a href="${linkPlanilla}" class="btn btn-sm btn-success shadow-sm" data-bs-toggle="tooltip" title="Ver planilla de asistencia">

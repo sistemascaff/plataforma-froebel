@@ -16,6 +16,8 @@
         En esta sección se encuentran todas las listas de asignaturas registradas en el sistema.
     </p>
 
+    @include('listas_asignaturas.index_filters')
+    
     <div class="card shadow-sm mb-4">
         <div class="card-header p-3 d-flex justify-content-between align-items-center">
             <p class="mb-0">Seleccione una opción para <i class="fa-solid fa-duotone fa-file-export mx-1"></i> exportar o
@@ -42,6 +44,8 @@
             </div>
         </div>
     </div>
+
+    @include('asignaturas.details_docentes_modal_form')
 @endsection
 
 @section('scripts')

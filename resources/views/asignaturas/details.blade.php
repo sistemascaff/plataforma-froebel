@@ -71,8 +71,13 @@
                                     <div class="btn-group" role="group">
                                         <a class="btn btn-primary btn-sm"
                                             href="{{ route('listas_asignaturas.detalles', $lista_asignatura->id_lista_asignatura) }}"
-                                            data-bs-toggle="tooltip" title="Detalles de la lista">
-                                            <i class="fa-duotone fa-solid fa-list me-1"></i>Ver detalles
+                                            data-bs-toggle="tooltip" title="Ver detalles de la lista">
+                                            <i class="fa-duotone fa-solid fa-list"></i>
+                                        </a>
+                                        <a class="btn btn-success btn-sm"
+                                            href="{{ route('listas_asignaturas.planilla_asistencia', $lista_asignatura->id_lista_asignatura) }}"
+                                            data-bs-toggle="tooltip" title="Ver planilla de asistencia">
+                                            <i class="fa-duotone fa-solid fa-table-list"></i>
                                         </a>
                                         {{-- Si el usuario es un docente no puede editar el docente --}}
                                         @if (Auth::user()->persona->tipo_perfil != 'DOCENTE')
@@ -80,7 +85,7 @@
                                                 data-id-docente="{{ $lista_asignatura->id_docente }}"
                                                 data-id-lista="{{ $lista_asignatura->id_lista_asignatura }}"
                                                 data-bs-toggle="tooltip" title="Editar docente">
-                                                <i class="fa-duotone fa-solid fa-edit me-1"></i>Editar docente
+                                                <i class="fa-duotone fa-solid fa-edit"></i>
                                             </button>
                                         @endif
                                     </div>

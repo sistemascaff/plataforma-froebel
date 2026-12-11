@@ -51,13 +51,13 @@
                         if (docente.estado == 1) {
                             $select.append(
                                 `<option value="${docente.id_docente}">${docente.persona.nombres_apellidos}</option>`
-                                );
+                            );
                         }
                     });
                 }
             });
         }
-        
+
         function obtenerGestionSeleccionada() {
             const $opt = $('#filtro-gestion-horarios option:selected');
             return {
@@ -406,14 +406,20 @@
                     });
                     $('#modal-formulario').modal('hide');
 
+                    const tablaListas = $('#listas').DataTable();
                     const botonEdicion = $(
                         `#listas .btn-editar-docente[data-id-lista="${idLista}"]`);
                     const fila = botonEdicion.closest('tr');
-                    const nombreMostrar = response.nuevoDocente?.persona
-                        ?.nombres_apellidos ??
-                        '<i class="fa-solid fa-duotone fa-exclamation-triangle"></i> No asignado';
 
-                    fila.find('td:eq(3)').html(nombreMostrar);
+                    const nombreDocente = response.nuevoDocente?.persona?.nombres_apellidos;
+                    const htmlCeldaDocente = nombreDocente ?
+                        nombreDocente :
+                        '<i class="fa-duotone fa-solid fa-exclamation-triangle"></i> No asignado';
+
+                    // Actualiza la celda (columna índice 3: Docente) en la caché interna de DataTables
+                    tablaListas.cell(fila, 3).data(htmlCeldaDocente).draw(false);
+
+                    // Actualiza el atributo del botón para futuras ediciones sin recargar
                     botonEdicion.data('id-docente', idDocente).attr('data-id-docente',
                         idDocente);
                 },

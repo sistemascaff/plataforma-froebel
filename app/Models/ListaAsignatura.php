@@ -102,14 +102,10 @@ class ListaAsignatura extends Model
             ->join('gestiones', 'periodos.id_gestion', '=', 'gestiones.id_gestion')
             ->with([
                 'asignatura:id_asignatura,id_materia,id_area,id_aula,id_nivel,id_coordinacion,id_curso,asignatura,tipo_calificacion,tipo_bloque,estado',
-
                 'periodo:id_periodo,id_gestion,periodo,posicion_ordinal,estado',
                 'periodo.gestion:id_gestion,anio,estado',
-
-                // Carga mínima esencial de docente y persona para evitar sobrecarga de datos y scraping.
                 'docente:id_docente,id_persona,estado',
                 'docente.persona:id_persona,apellido_paterno,apellido_materno,nombres,estado',
-
                 'creado:id_usuario,correo',
                 'modificado:id_usuario,correo',
                 'eliminado:id_usuario,correo'
@@ -123,8 +119,28 @@ class ListaAsignatura extends Model
                 fn($q, $valor) => $q->where('asignaturas.id_coordinacion', $valor)
             )
             ->when(
+                $filtros['curso'] ?? null,
+                fn($q, $valor) => $q->where('asignaturas.id_curso', $valor)
+            )
+            ->when(
+                $filtros['tipo_calificacion'] ?? null,
+                fn($q, $valor) => $q->where('asignaturas.tipo_calificacion', $valor)
+            )
+            ->when(
+                $filtros['tipo_bloque'] ?? null,
+                fn($q, $valor) => $q->where('asignaturas.tipo_bloque', $valor)
+            )
+            ->when(
                 $filtros['docente'] ?? null,
                 fn($q, $valor) => $q->where('listas_asignaturas.id_docente', $valor)
+            )
+            ->when(
+                $filtros['gestion'] ?? null,
+                fn($q, $valor) => $q->where('gestiones.id_gestion', $valor)
+            )
+            ->when(
+                $filtros['periodo'] ?? null,
+                fn($q, $valor) => $q->where('periodos.id_periodo', $valor)
             )
             ->orderBy('gestiones.anio', 'DESC')
             ->orderBy('asignaturas.asignatura', 'ASC')
