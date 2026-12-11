@@ -166,10 +166,18 @@ class GestionController extends Controller
                 $request->userAgent()
             );
 
+            $gestion->estado = 0; // Archivar la gestión después de la promoción
+            $gestion->fecha_eliminacion = Carbon::now();
+            $gestion->eliminado_por = auth()->id();
+            $gestion->ip = $request->ip();
+            $gestion->dispositivo = $request->userAgent();
+            $gestion->save();
+
             return response()->json([
                 'success'      => true,
-                'message'      => "Promoción de la gestión {$resultado['gestion']} completada. "
-                    . "Promovidos: {$resultado['promovidos']} | Egresados (archivados): {$resultado['egresados']}.",
+                'message'      => "Promoción de la gestión {$resultado['gestion']} completada, la gestión ha sido archivada.
+                    <br>
+                    Promovidos: {$resultado['promovidos']} | Egresados (archivados): {$resultado['egresados']}.",
                 'data'         => $resultado,
                 'download_url' => route('gestiones.promocion.log', $gestion->id_gestion),
             ]);

@@ -67,7 +67,8 @@ class AsignaturaController extends Controller
 
         $tipo_perfil = Auth::user()->persona?->tipo_perfil;
 
-        if (in_array($tipo_perfil, ['ADMINISTRADOR', 'DIRECTOR', 'COORDINADOR', 'DIRECTOR DE NIVEL', 'DOCENTE'])) {
+        // Si el usuario tiene poder sobre la asignatura y la asignatura está activa, aseguramos que existan listas para todos los periodos activos
+        if (in_array($tipo_perfil, ['ADMINISTRADOR', 'DIRECTOR', 'COORDINADOR', 'DIRECTOR DE NIVEL', 'DOCENTE']) && $asignaturaModel->estado == 1) {
             // IDs de periodos activos que YA tienen lista para esta asignatura
             $periodosConLista = ListaAsignatura::where('id_asignatura', $asignatura)
                 ->pluck('id_periodo')

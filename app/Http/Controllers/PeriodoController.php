@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PeriodoValidation;
+use App\Models\Asignatura;
 use App\Models\Periodo;
 use App\Models\Gestion;
+use App\Models\ListaAsignatura;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PeriodoController extends Controller
 {
@@ -48,21 +51,64 @@ class PeriodoController extends Controller
             ], 422);
         }
 
-        $periodo = new Periodo();
-        $periodo->periodo = $request->periodo;
-        $periodo->posicion_ordinal = $request->posicion_ordinal;
-        $periodo->fecha_inicio = $request->fecha_inicio;
-        $periodo->fecha_fin = $request->fecha_fin;
-        $periodo->id_gestion = $request->id_gestion;
-        $periodo->creado_por = auth()->id();
-        $periodo->ip = $request->ip();
-        $periodo->dispositivo = $request->userAgent();
-        $periodo->save();
+        $resultado = DB::transaction(function () use ($request) {
+            $ahora = now();
+            $idUsuario = auth()->id() ?? 0;
+            $ip = $request->ip();
+            $dispositivo = $request->userAgent();
+
+            // 1. Crear el periodo
+            $periodo = new Periodo();
+            $periodo->periodo = $request->periodo;
+            $periodo->posicion_ordinal = $request->posicion_ordinal;
+            $periodo->fecha_inicio = $request->fecha_inicio;
+            $periodo->fecha_fin = $request->fecha_fin;
+            $periodo->id_gestion = $request->id_gestion;
+            $periodo->creado_por = $idUsuario;
+            $periodo->ip = $ip;
+            $periodo->dispositivo = $dispositivo;
+            $periodo->save();
+
+            // 2. Obtener IDs de todas las asignaturas activas (estado = 1)
+            $asignaturasIds = Asignatura::where('estado', 1)
+                ->pluck('id_asignatura');
+
+            $totalListas = 0;
+
+            // 3. Construir e insertar masivamente las listas correspondientes
+            if ($asignaturasIds->isNotEmpty()) {
+                $listas = [];
+
+                foreach ($asignaturasIds as $idAsignatura) {
+                    $listas[] = [
+                        'id_asignatura'  => $idAsignatura,
+                        'id_periodo'     => $periodo->id_periodo,
+                        'estado'         => 1,
+                        'fecha_registro' => $ahora,
+                        'creado_por'     => $idUsuario,
+                        'ip'             => $ip,
+                        'dispositivo'    => $dispositivo,
+                    ];
+                }
+
+                // Inserción en bloques de 500 por seguridad si en el futuro crece el número de asignaturas
+                foreach (array_chunk($listas, 500) as $lote) {
+                    ListaAsignatura::insert($lote);
+                }
+
+                $totalListas = count($listas);
+            }
+
+            return [
+                'periodo'     => $periodo,
+                'totalListas' => $totalListas,
+            ];
+        });
 
         return response()->json([
             'success' => true,
-            'message' => 'Periodo creado correctamente',
-            'periodo' => $periodo
+            'message' => "Periodo creado correctamente. Se generaron automáticamente <b>{$resultado['totalListas']}</b> listas de asignaturas.",
+            'periodo' => $resultado['periodo']
         ]);
     }
 

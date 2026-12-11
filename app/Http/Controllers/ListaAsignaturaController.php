@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ListaAsignaturaController extends Controller
 {
@@ -396,18 +397,72 @@ class ListaAsignaturaController extends Controller
 
         $this->authorize('update', $lista_asignatura);
 
-        $lista_asignatura->id_docente = $request->docente;
-        $lista_asignatura->modificado_por = auth()->id();
-        $lista_asignatura->ip = $request->ip();
-        $lista_asignatura->dispositivo = $request->userAgent();
-        $lista_asignatura->save();
+        $idUsuario = auth()->id();
+        $ip = $request->ip();
+        $dispositivo = $request->userAgent();
+
+        $periodosReplicados = [];
+        $idsReplicados = [];
+
+        DB::transaction(function () use ($request, $lista_asignatura, $idUsuario, $ip, $dispositivo, &$periodosReplicados, &$idsReplicados) {
+            // 1. Actualizar la lista seleccionada
+            $lista_asignatura->id_docente = $request->docente;
+            $lista_asignatura->modificado_por = $idUsuario;
+            $lista_asignatura->ip = $ip;
+            $lista_asignatura->dispositivo = $dispositivo;
+            $lista_asignatura->save();
+
+            // 2. Replicar a periodos sucesivos de la misma gestión SOLO si se asignó un docente (no null)
+            if (!is_null($request->docente)) {
+                $idGestionActual = $lista_asignatura->periodo->id_gestion;
+                $posicionActual  = $lista_asignatura->periodo->posicion_ordinal;
+                $idAsignatura    = $lista_asignatura->id_asignatura;
+
+                // Buscar listas hermanas posteriores que aún no tengan docente asignado
+                $listasSucesivas = ListaAsignatura::with('periodo:id_periodo,periodo,posicion_ordinal')
+                    ->where('id_asignatura', $idAsignatura)
+                    ->whereNull('id_docente')
+                    ->whereHas('periodo', function ($query) use ($idGestionActual, $posicionActual) {
+                        $query->where('id_gestion', $idGestionActual)
+                            ->where('posicion_ordinal', '>', $posicionActual);
+                    })
+                    ->get()
+                    ->sortBy(fn($lista) => $lista->periodo->posicion_ordinal);
+
+                if ($listasSucesivas->isNotEmpty()) {
+                    $idsSucesivas = $listasSucesivas->pluck('id_lista_asignatura')->toArray();
+                    $idsReplicados = $idsSucesivas;
+
+                    // Actualización masiva en una sola consulta SQL
+                    ListaAsignatura::whereIn('id_lista_asignatura', $idsSucesivas)->update([
+                        'id_docente'     => $request->docente,
+                        'modificado_por' => $idUsuario,
+                        'ip'             => $ip,
+                        'dispositivo'    => $dispositivo,
+                    ]);
+
+                    foreach ($listasSucesivas as $listaSucesiva) {
+                        $periodosReplicados[] = "<b>{$listaSucesiva->periodo->periodo}</b>";
+                    }
+                }
+            }
+        });
 
         $nuevoDocente = $lista_asignatura->docente()->with('persona')->first();
+
+        $mensajeFinal = 'El/la docente de la lista seleccionada se ha actualizado correctamente.';
+        if (!empty($periodosReplicados)) {
+            $nombresPeriodos = implode(' y ', $periodosReplicados);
+            $mensajeFinal .= "<br><br><i class='fa-solid fa-clone text-info me-1'></i> Además, se ha asignado automáticamente en: {$nombresPeriodos}.";
+        }
+
         return response()->json([
-            'success' => true,
-            'message' => 'El/la docente de la lista seleccionada se ha actualizado correctamente.',
-            'lista_asignatura' => $lista_asignatura,
-            'nuevoDocente' => $nuevoDocente
+            'success'           => true,
+            'message'           => $mensajeFinal,
+            'lista_asignatura'  => $lista_asignatura,
+            'nuevoDocente'      => $nuevoDocente,
+            'replicado'         => !empty($periodosReplicados),
+            'ids_replicados'   => $idsReplicados,
         ]);
     }
 

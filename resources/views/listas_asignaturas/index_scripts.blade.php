@@ -182,7 +182,7 @@
                     Swal.fire({
                         theme: localStorage.getItem('theme') || 'dark',
                         title: 'Éxito',
-                        text: response.message,
+                        html: response.message,
                         icon: 'success'
                     });
                     $('#modal-formulario').modal('hide');
@@ -190,14 +190,16 @@
                     const botonEdicion = $(
                         `#dataTable .btn-editar-docente[data-id-lista="${idLista}"]`);
                     const tabla = $('#dataTable').DataTable();
-                    const fila = botonEdicion.closest('tr');
-                    const rowData = tabla.row(fila).data();
-
-                    rowData.id_docente = idDocente;
-                    rowData.docente = response.nuevoDocente || null;
-
-                    // Redibuja solo esa fila respetando la visibilidad y el render original de las columnas
-                    tabla.row(fila).data(rowData).invalidate().draw(false);
+                    if (response.replicado) {
+                        // Recarga los datos manteniendo la página y filtros actuales para reflejar el 2° y 3° trimestre
+                        tabla.ajax.reload(null, false);
+                    } else {
+                        const fila = botonEdicion.closest('tr');
+                        const rowData = tabla.row(fila).data();
+                        rowData.id_docente = idDocente;
+                        rowData.docente = response.nuevoDocente || null;
+                        tabla.row(fila).data(rowData).invalidate().draw(false);
+                    }
                 },
                 error: function(xhr) {
                     let respuesta = xhr.responseJSON || {

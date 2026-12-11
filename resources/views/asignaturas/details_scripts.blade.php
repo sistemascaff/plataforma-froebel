@@ -401,34 +401,50 @@
                     Swal.fire({
                         theme: localStorage.getItem('theme') || 'dark',
                         title: 'Éxito',
-                        text: response.message,
+                        html: response.message,
                         icon: 'success'
                     });
                     $('#modal-formulario').modal('hide');
 
                     const tablaListas = $('#listas').DataTable();
-                    const botonEdicion = $(
-                        `#listas .btn-editar-docente[data-id-lista="${idLista}"]`);
-                    const fila = botonEdicion.closest('tr');
-
                     const nombreDocente = response.nuevoDocente?.persona?.nombres_apellidos;
                     const htmlCeldaDocente = nombreDocente ?
                         nombreDocente :
                         '<i class="fa-duotone fa-solid fa-exclamation-triangle"></i> No asignado';
 
-                    // Actualiza la celda (columna índice 3: Docente) en la caché interna de DataTables
-                    tablaListas.cell(fila, 3).data(htmlCeldaDocente).draw(false);
+                    // Unimos el ID editado con los IDs replicados en periodos sucesivos
+                    const idsAfectados = [idLista, ...(response.ids_replicados || [])];
 
-                    // Actualiza el atributo del botón para futuras ediciones sin recargar
-                    botonEdicion.data('id-docente', idDocente).attr('data-id-docente',
-                        idDocente);
+                    idsAfectados.forEach(function(idAfectado) {
+                        // tablaListas.$() busca en TODAS las páginas de DataTables, no solo en la página visible
+                        const botonEdicion = tablaListas.$(
+                            `.btn-editar-docente[data-id-lista="${idAfectado}"]`
+                            );
+
+                        if (botonEdicion.length) {
+                            const fila = botonEdicion.closest('tr');
+                            const filaReal = fila.hasClass('child') ? fila.prev() :
+                                fila;
+
+                            // Actualiza la celda (columna índice 3: Docente) en caché de DataTables
+                            tablaListas.cell(filaReal, 3).data(htmlCeldaDocente);
+
+                            // Actualiza el atributo del botón para futuras ediciones sin recargar
+                            botonEdicion.data('id-docente', idDocente).attr(
+                                'data-id-docente', idDocente);
+                        }
+                    });
+
+                    // Redibujamos la tabla una sola vez al terminar el bucle manteniendo la página actual
+                    tablaListas.draw(false);
                 },
                 error: function(xhr) {
                     let respuesta = xhr.responseJSON || {
                         message: 'Error desconocido'
                     };
-                    let htmlError = respuesta.errors ? Object.values(respuesta.errors)
-                        .flat().join('<br>') : (respuesta.message || 'Error inesperado.');
+                    let htmlError = respuesta.errors ?
+                        Object.values(respuesta.errors).flat().join('<br>') :
+                        (respuesta.message || 'Error inesperado.');
                     Swal.fire({
                         theme: localStorage.getItem('theme') || 'dark',
                         title: 'Error',

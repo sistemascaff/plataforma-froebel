@@ -213,7 +213,7 @@
                     Swal.fire({
                         theme: localStorage.getItem('theme') || 'dark',
                         title: 'Éxito',
-                        text: response.message,
+                        html: response.message,
                         icon: 'success'
                     });
                     $('#modal-formulario').modal('hide');

@@ -131,7 +131,7 @@
                                 </button>
                                 <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado" 
                                         data-id="${row.id_gestion}" data-estado="${row.estado}" data-nombre="${row.anio}" 
-                                        data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Deshabilitar' : 'Habilitar'}">
+                                        data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Desarchivar'}">
                                     <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
                                 </button>
                             </div>`;
