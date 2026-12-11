@@ -19,6 +19,8 @@
         </div>
     </div>
 
+    @include('prestamos_libros.index_filters')
+
     <div class="card p-3 mb-4 shadow-sm">
         <div class="row align-items-center mb-3">
             <div class="col-12">
@@ -102,6 +104,7 @@
                 <thead>
                     <tr>
                         <th>#</th>
+                        <th class="text-center">Acciones</th>
                         <th>Lector</th>
                         <th>Perfil</th>
                         <th>Curso</th>
@@ -118,7 +121,6 @@
                         <th>Eliminado por</th>
                         <th>IP</th>
                         <th>Dispositivo</th>
-                        <th class="text-center">Acciones</th>
                     </tr>
                 </thead>
             </table>

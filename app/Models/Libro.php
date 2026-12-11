@@ -79,7 +79,7 @@ class Libro extends Model
     public function get_libro($id_libro)
     {
         return $this::with([
-            'prestamos_libros:id_prestamo_libro,id_persona,curso,celular,fecha_devolucion,estado',
+            'prestamos_libros:id_prestamo_libro,id_persona,curso,celular,fecha_registro,fecha_devolucion,estado',
             'prestamos_libros.persona:id_persona,apellido_paterno,apellido_materno,nombres,celular,telefono,tipo_perfil,estado',
             /*'colegio',*/
             'prestado:id_persona,apellido_paterno,apellido_materno,nombres,celular,telefono,tipo_perfil,estado',

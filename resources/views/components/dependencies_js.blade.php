@@ -9,6 +9,8 @@
 </script>
 <!-- DataTables JS -->
 <script src="{{ asset('/public/dependencies/datatables-net/datatables.min.js') }}"></script>
+<script src="{{ asset('/public/dependencies/datatables-net/fcfh/dataTables.fixedColumns.min.js') }}"></script>
+<script src="{{ asset('/public/dependencies/datatables-net/fcfh/dataTables.fixedHeader.min.js') }}"></script>
 <!-- Select2 JS -->
 <script src="{{ asset('/public/dependencies/select2/js/select2.min.js') }}"></script>
 <script src="{{ asset('/public/dependencies/select2/js/i18n/es.js') }}"></script>

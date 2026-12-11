@@ -1,290 +1,310 @@
 <script>
     $(document).ready(function() {
-        $("#dataTable").DataTable({
+        // 1. Control visual del filtro de rango de fechas
+        $('#filter_rango_fechas').on('change', function() {
+            const esPersonalizado = $(this).val() === 'personalizado';
+            $('#filter_fecha_inicio_container, #filter_fecha_fin_container').toggleClass('d-none', !
+                esPersonalizado);
+        });
+
+        // 2. Funciones auxiliares de renderizado (Separación de responsabilidades)
+        const formatearFecha = (data, formato = 'DD/MM/YYYY HH:mm:ss') =>
+            data ? moment(data).format(formato) : '';
+
+        const renderizarLibros = (libros, estadoPrestamo) => {
+            if (!Array.isArray(libros) || libros.length === 0) return '-';
+
+            if (estadoPrestamo == 0) {
+                return libros.map((libro, index) =>
+                    `<small class="text-muted">${index + 1}.</small> ` +
+                    `<span class="fw-bold text-danger"><i class="fa-solid fa-circle-xmark me-1"></i>(ANULADO)</span> ` +
+                    `<code class="text-muted">${libro.codigo}</code> - ${libro.titulo}`
+                ).join('<br>');
+            }
+
+            return libros.map((libro, index) => {
+                let estadoTexto = '(DISPONIBLE)';
+                let css = 'text-muted';
+
+                if (libro.estado == 2 && libro.pivot?.fecha_retorno === null) {
+                    estadoTexto = '(EN USO)';
+                    css = 'text-primary fw-bold';
+                } else if (libro.pivot?.fecha_retorno !== null) {
+                    estadoTexto =
+                        `(DEVUELTO EL ${moment(libro.pivot.fecha_retorno).format('DD/MM/YYYY HH:mm:ss')})`;
+                    css = 'text-success opacity-75';
+                }
+
+                return `<small class="text-muted">${index + 1}.</small> ` +
+                    `<span class="${css}">${estadoTexto}</span> ` +
+                    `<code class="text-dark-aquamarine">${libro.codigo}</code> - ${libro.titulo}`;
+            }).join('<br>');
+        };
+
+        const renderizarDiasRetraso = (libros, fechaDevolucionRaw, estadoPrestamo) => {
+            if (!Array.isArray(libros) || libros.length === 0) return '-';
+            if (estadoPrestamo == 0) return '<span class="text-muted small">N/A</span>';
+
+            const fechaDevolucion = moment(fechaDevolucionRaw).startOf('day');
+            const hoy = moment().startOf('day');
+
+            return libros.map((libro, index) => {
+                const fechaRetorno = libro.pivot?.fecha_retorno;
+                let mensaje = '';
+                let clase = '';
+
+                if (!fechaRetorno) {
+                    const diasAtraso = hoy.diff(fechaDevolucion, 'days');
+                    if (diasAtraso > 0) {
+                        mensaje = `${diasAtraso} días retraso`;
+                        clase = 'text-danger fw-bold';
+                    } else if (diasAtraso === 0) {
+                        mensaje = 'Vence hoy';
+                        clase = 'text-warning fw-bold';
+                    } else {
+                        mensaje = `${Math.abs(diasAtraso)} día(s) rest.`;
+                        clase = 'text-primary';
+                    }
+                } else {
+                    const diasAtraso = moment(fechaRetorno).startOf('day').diff(fechaDevolucion,
+                        'days');
+                    mensaje = diasAtraso > 0 ? `${diasAtraso} d. con retraso` : 'A tiempo';
+                    clase = diasAtraso > 0 ? 'text-danger' : 'text-success';
+                }
+
+                return `<small class="text-muted">${index + 1}.</small> <span class="${clase}">${mensaje}</span>`;
+            }).join('<br>');
+        };
+
+        // 3. Inicialización de DataTable
+        const tablaPrestamosLibros = $("#dataTable").DataTable({
             processing: true,
             ajax: {
-                url: "{{ route('prestamos_libros.listar') }}", // Ruta de Laravel
+                url: "{{ route('prestamos_libros.listar') }}",
                 type: "GET",
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 },
+                data: function(d) {
+                    d.rango_fechas = $('#filter_rango_fechas').val();
+                    if (d.rango_fechas === 'personalizado') {
+                        d.fecha_inicio = $('#filter_fecha_inicio').val();
+                        d.fecha_fin = $('#filter_fecha_fin').val();
+                    }
+                },
                 error: function(xhr, error, thrown) {
                     console.error("Error al cargar los datos:", error);
+                    Swal.fire({
+                        theme: localStorage.getItem('theme') || 'dark',
+                        icon: 'error',
+                        title: 'Error al cargar datos',
+                        text: 'No se pudo obtener el listado de préstamos. Intente nuevamente.'
+                    });
                 }
+            },
+            drawCallback: function(settings) {
+                const api = this.api();
+                // Usa { search: 'applied' } para que las tarjetas reflejen también los filtros/búsquedas activos en la tabla
+                const registros = api.rows({
+                    search: 'applied'
+                }).data().toArray();
+
+                let completados = 0;
+                let pendientes = 0;
+                let anulados = 0;
+
+                registros.forEach(row => {
+                    if (!row) return;
+
+                    if (row.estado == 0) {
+                        anulados++;
+                        return;
+                    }
+
+                    const libros = Array.isArray(row.libros) ? row.libros : [];
+                    const todosDevueltos = libros.length === 0 || libros.every(
+                        libro => libro?.pivot?.fecha_retorno !== null
+                    );
+
+                    if (todosDevueltos) {
+                        completados++;
+                    } else {
+                        pendientes++;
+                    }
+                });
+
+                $('#cantidad-prestamos-total').text(registros.length);
+                $('#cantidad-prestamos-completados').text(completados);
+                $('#cantidad-prestamos-pendientes').text(pendientes);
+                $('#cantidad-prestamos-anulados').text(anulados);
             },
             columns: [{
                     data: "id_prestamo_libro",
-                    render: function(data, type, row, meta) {
-                        return `<b>${data}</b>`;
-                    }
-                },
-                {
-                    data: "persona",
-                    render: function(data, type, row) {
-                        return `<b class="text-info">${data.apellidos_nombres}</b>`;
-                    }
-                },
-                {
-                    data: "persona.tipo_perfil",
-                    render: function(data) {
-                        return `<span class="badge bg-secondary bg-opacity-10 text-muted">${data}</span>`;
-                    }
-                },
-                {
-                    data: "curso",
-                },
-                {
-                    data: "celular",
-                    render: function(data, type, row) {
-                        return data || '-';
-                    }
-                },
-                {
-                    data: "libros",
-                    render: function(data, type, row) {
-                        if (!data || data.length === 0) return "-";
-                        if (row.estado == 0) {
-                            return data.map((libro, index) =>
-                                `<small class="text-muted">${index + 1}.</small> <span class="fw-bold text-danger"><i class="fa-solid fa-circle-xmark me-1"></i>(ANULADO)</span> <code class="text-muted">${libro.codigo}</code> - ${libro.titulo}`
-                            ).join("<br>");
-                        }
-                        return data.map((libro, index) => {
-                            let estadoTexto = "";
-                            let css = "";
-                            if (libro.estado == 2 && libro.pivot.fecha_retorno ===
-                                null) {
-                                estadoTexto = "(EN USO)";
-                                css = "text-primary fw-bold";
-                            } else if (libro.pivot.fecha_retorno !== null) {
-                                const fecha = libro.pivot.fecha_retorno;
-                                estadoTexto =
-                                    `(DEVUELTO EL ${moment(fecha).format('DD/MM/YYYY HH:mm:ss')})`;
-                                css = "text-success opacity-75";
-                            } else {
-                                estadoTexto = "(DISPONIBLE)";
-                                css = "text-muted";
-                            }
-                            return `<small class="text-muted">${index + 1}.</small> <span class="${css}">${estadoTexto}</span> <code class="text-dark-aquamarine">${libro.codigo}</code> - ${libro.titulo}`;
-                        }).join("<br>");
-                    }
-                },
-                {
-                    data: "fecha_devolucion",
-                    render: function(data, type, row) {
-                        return data ? moment(data).format('DD/MM/YYYY') : '';
-                    }
-                },
-                {
-                    // dias de retraso
-                    data: "libros",
-                    render: function(data, type, row) {
-                        if (!data || data.length === 0) return "-";
-                        if (row.estado == 0) return '<span class="text-muted small">N/A</span>';
-
-                        const fechaDevolucion = moment(row.fecha_devolucion).startOf('day');
-
-                        return data.map((libro, index) => {
-                            const fechaRetorno = libro.pivot.fecha_retorno;
-                            let diasAtraso = 0;
-                            let mensaje = "";
-                            let clase = "";
-
-                            if (!fechaRetorno) {
-                                const hoy = moment().startOf('day');
-                                diasAtraso = hoy.diff(fechaDevolucion, 'days');
-
-                                if (diasAtraso > 0) {
-                                    mensaje = `${diasAtraso} días retraso`;
-                                    clase = "text-danger fw-bold";
-                                } else if (diasAtraso === 0) {
-                                    mensaje = "Vence hoy";
-                                    clase = "text-warning fw-bold";
-                                } else {
-                                    mensaje = `${Math.abs(diasAtraso)} día(s) rest.`;
-                                    clase = "text-primary";
-                                }
-                            } else {
-                                const retorno = moment(fechaRetorno).startOf('day');
-                                diasAtraso = retorno.diff(fechaDevolucion, 'days');
-
-                                mensaje = diasAtraso > 0 ?
-                                    `${diasAtraso} d. con retraso` : "A tiempo";
-                                clase = diasAtraso > 0 ? "text-danger" : "text-success";
-                            }
-
-                            return `<small class="text-muted">${index + 1}.</small> <span class="${clase}">${mensaje}</span>`;
-                        }).join("<br>");
-                    }
-                },
-                {
-                    data: "estado",
-                    render: function(data, type, row) {
-                        if (data == 1) {
-                            return '<span class="badge bg-success">ACTIVO</span>';
-                        } else if (data == 0) {
-                            return '<span class="badge bg-danger">ANULADO</span>';
-                        } else {
-                            return '<span class="badge bg-warning">DESCONOCIDO</span>';
-                        }
-                    }
-                },
-                {
-                    data: "fecha_registro",
-                    render: function(data, type, row) {
-                        return data ? moment(data).format('DD/MM/YYYY HH:mm:ss') : '';
-                    }
-                },
-                {
-                    data: "fecha_actualizacion",
-                    render: function(data, type, row) {
-                        return data ? moment(data).format('DD/MM/YYYY HH:mm:ss') : '';
-                    }
-                },
-                {
-                    data: "fecha_eliminacion",
-                    render: function(data, type, row) {
-                        return data ? moment(data).format('DD/MM/YYYY HH:mm:ss') : '';
-                    }
-                },
-                {
-                    data: "creado.correo",
-                    render: function(data, type, row) {
-                        return data || '-';
-                    }
-                },
-                {
-                    data: "modificado.correo",
-                    render: function(data, type, row) {
-                        return data || '-';
-                    }
-                },
-                {
-                    data: "eliminado.correo",
-                    render: function(data, type, row) {
-                        return data || '-';
-                    }
-                },
-                {
-                    data: "ip",
-                    render: function(data, type, row) {
-                        return data || '-';
-                    }
-                },
-                {
-                    data: "dispositivo",
-                    render: function(data, type, row) {
-                        return data || '-';
-                    }
+                    render: data => `<b>${data}</b>`
                 },
                 {
                     data: null,
                     orderable: false,
                     searchable: false,
                     className: 'text-center',
-                    render: function(data, type, row) {
-                        const url_detalles = "{{ route('prestamos_libros.detalles', ':id') }}"
+                    render: (data, type, row) => {
+                        const urlDetalles = "{{ route('prestamos_libros.detalles', ':id') }}"
                             .replace(':id', row.id_prestamo_libro);
-                        const url_editar = "{{ route('prestamos_libros.editar', ':id') }}"
+                        const urlEditar = "{{ route('prestamos_libros.editar', ':id') }}"
                             .replace(':id', row.id_prestamo_libro);
-                        const url_imprimir = "{{ route('prestamos_libros.imprimir', ':id') }}"
+                        const urlImprimir = "{{ route('prestamos_libros.imprimir', ':id') }}"
                             .replace(':id', row.id_prestamo_libro);
+
                         return `
                             <div class="btn-group shadow-sm" role="group">
-                                <a class="btn btn-outline-info btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Ver Detalles">
+                                <a class="btn btn-info btn-sm" href="${urlDetalles}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Ver detalles">
                                     <i class="fa-solid fa-duotone fa-eye"></i>
                                 </a>
-                                <a class="btn btn-outline-warning btn-sm" href="${url_editar}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Editar">
+                                <a class="btn btn-warning btn-sm" href="${urlEditar}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Editar">
                                     <i class="fa-solid fa-duotone fa-pen-to-square"></i>
                                 </a>
-                                <a class="btn btn-outline-primary btn-sm" href="${url_imprimir}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Imprimir Comprobante">
+                                <a class="btn btn-primary btn-sm" href="${urlImprimir}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Imprimir comprobante">
                                     <i class="fa-solid fa-duotone fa-print"></i>
                                 </a>
                             </div>`;
                     }
-                }
-            ],
-            columnDefs: [{
-                    targets: [1, 3],
-                    width: '200px'
                 },
                 {
-                    targets: [5],
-                    width: '350px'
+                    data: "persona",
+                    width: '250px',
+                    render: data => {
+                        const nombre = data.tipo_perfil === 'ESTUDIANTE' ?
+                            data.apellidos_nombres :
+                            data.nombres_apellidos;
+                        return `<b>${nombre}</b>`;
+                    }
                 },
                 {
-                    targets: [7],
-                    width: '150px'
+                    data: "persona.tipo_perfil",
+                    render: data =>
+                        `<span class="badge bg-secondary bg-opacity-10 text-muted">${data}</span>`
                 },
-                /* Ocultamos las columnas técnicas (índices 9 al 16) para no saturar la pantalla */
                 {
-                    targets: [10, 11, 12, 13, 14, 15, 16],
-                    visible: false
+                    data: "curso",
+                    render: data => data === 'N/A' ?
+                        '<span class="badge bg-secondary">N/A</span>' :
+                        `<b class="badge bg-info text-dark">${data}</b>`
+                },
+                {
+                    data: "celular",
+                    defaultContent: '-'
+                },
+                {
+                    data: "libros",
+                    width: '300px',
+                    render: (data, type, row) => renderizarLibros(data, row.estado)
+                },
+                {
+                    data: "fecha_devolucion",
+                    render: data => formatearFecha(data, 'DD/MM/YYYY')
+                },
+                {
+                    // Días de retraso calculados en base a la fecha de devolución y la fecha actual, considerando si los libros han sido devueltos o no
+                    data: "libros",
+                    width: '150px',
+                    render: (data, type, row) => renderizarDiasRetraso(data, row.fecha_devolucion,
+                        row.estado)
+                },
+                {
+                    data: "estado",
+                    render: data => {
+                        if (data == 1) return '<span class="badge bg-success">ACTIVO</span>';
+                        if (data == 0) return '<span class="badge bg-danger">ANULADO</span>';
+                        return '<span class="badge bg-warning">DESCONOCIDO</span>';
+                    }
+                },
+                {
+                    data: "fecha_registro",
+                    render: data => formatearFecha(data)
+                },
+                {
+                    data: "fecha_actualizacion",
+                    visible: false,
+                    render: data => formatearFecha(data)
+                },
+                {
+                    data: "fecha_eliminacion",
+                    visible: false,
+                    render: data => formatearFecha(data)
+                },
+                {
+                    data: "creado.correo",
+                    visible: false,
+                    defaultContent: '-'
+                },
+                {
+                    data: "modificado.correo",
+                    visible: false,
+                    defaultContent: '-'
+                },
+                {
+                    data: "eliminado.correo",
+                    visible: false,
+                    defaultContent: '-'
+                },
+                {
+                    data: "ip",
+                    visible: false,
+                    defaultContent: '-'
+                },
+                {
+                    data: "dispositivo",
+                    visible: false,
+                    defaultContent: '-'
                 }
             ],
             ...dtDefaults,
-            // Ajustes específicos para ver todas las columnas sin que se colapse automáticamente por responsividad, que sobreescriben a la constante dtDefaults.
+            // Ajustes específicos que sobreescriben a dtDefaults para scroll horizontal sin colapso responsivo
             pageLength: 25,
             responsive: false,
             lengthChange: true,
             autoWidth: false,
-            scrollX: true,
-        }).buttons().container().appendTo('#dataTable-export-buttons-container');
+            scrollX: true
+        });
 
-        vincularSwalCargandoDT($("#dataTable").DataTable());
+        tablaPrestamosLibros.buttons().container().appendTo('#dataTable-export-buttons-container');
+        vincularSwalCargandoDT(tablaPrestamosLibros);
 
-        function actualizarEstadisticas() {
-            // Obtener referencia al DataTable y sus datos
-            const dataTable = $("#dataTable").DataTable();
-            const allData = dataTable.rows().data();
+        // 4. Evento del botón Filtrar
+        $("#btn-filtrar").on("click", function(e) {
+            e.preventDefault();
+            const rangoFechas = $('#filter_rango_fechas').val();
 
-            // Total (compatibilizar .count() y .length)
-            const cantidadPrestamosTotal = (typeof allData.count === 'function') ? allData.count() : allData
-                .length || 0;
-
-            let cantidadPrestamosCompletados = 0;
-            let cantidadPrestamosPendientes = 0;
-            let cantidadPrestamosAnulados = 0;
-
-            for (let i = 0; i < (allData.length || cantidadPrestamosTotal); i++) {
-                const row = allData[i];
-                // Si no existe fila, continuar
-                if (!row) continue;
-
-                if (row.estado == 0) {
-                    cantidadPrestamosAnulados++;
-                    continue;
-                }
-
-                const libros = row.libros || [];
-
-                // Si no hay libros, consideramos el préstamo como completado
-                if (!Array.isArray(libros) || libros.length === 0) {
-                    cantidadPrestamosCompletados++;
-                    continue;
-                }
-
-                // Verificar si todos los libros fueron devueltos
-                const todosDevueltos = libros.every(libro => {
-                    // Si existe pivot y fecha_retorno no es null -> devuelto
-                    return libro && libro.pivot && libro.pivot.fecha_retorno !== null;
+            if (rangoFechas === "") {
+                Swal.fire({
+                    theme: localStorage.getItem('theme') || 'dark',
+                    title: '¿Desea continuar con la búsqueda?',
+                    html: `
+                        <div class="text-start">
+                            <p class="mb-2">
+                                La opción <b class="text-primary">Todo</b> realizará una búsqueda de <b>todos los registros disponibles</b>, sin aplicar restricciones de fechas.
+                            </p>
+                            <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 py-2 px-3 shadow-sm" role="alert">
+                                <i class="fa-solid fa-duotone fa-gauge-high text-warning-emphasis fs-5 mt-1"></i>
+                                <small class="lh-sm">
+                                    Debido a la cantidad de información que se debe procesar, esta consulta podría <b>tardar más de lo habitual</b> y afectar temporalmente el rendimiento del sistema.
+                                </small>
+                            </div>
+                        </div>
+                    `,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, continuar',
+                    cancelButtonText: 'Cancelar',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        tablaPrestamosLibros.ajax.reload();
+                    }
                 });
-
-                if (todosDevueltos) {
-                    cantidadPrestamosCompletados++;
-                } else {
-                    cantidadPrestamosPendientes++;
-                }
+            } else {
+                tablaPrestamosLibros.ajax.reload();
             }
-
-            // Actualizar los elementos HTML
-            $('#cantidad-prestamos-total').text(cantidadPrestamosTotal);
-            $('#cantidad-prestamos-completados').text(cantidadPrestamosCompletados);
-            $('#cantidad-prestamos-pendientes').text(cantidadPrestamosPendientes);
-            $('#cantidad-prestamos-anulados').text(cantidadPrestamosAnulados);
-        }
-
-        $('#dataTable').on('draw.dt', function() {
-            actualizarEstadisticas();
         });
     });
 </script>

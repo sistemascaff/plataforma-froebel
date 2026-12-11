@@ -248,9 +248,49 @@ class PrestamoLibroController extends Controller
         return $pdf->stream('PRÉSTAMO DE LIBROS N° ' . $prestamo_libro->id_prestamo_libro . ' - ' . $fecha . '.pdf');
     }
 
-    public function listar()
+    public function listar(Request $request)
     {
-        $prestamos_libros = (new PrestamoLibro())->get_all_prestamos_libros();
+        $filtros = [];
+        $now = now();
+
+        if ($request->filled('rango_fechas')) {
+            switch ($request->rango_fechas) {
+                case 'hoy':
+                    $filtros['fecha_exacta'] = $now->format('Y-m-d');
+                    break;
+
+                case 'esta_semana':
+                    // Rango de lunes a domingo de la semana en curso
+                    $filtros['fecha_inicio'] = $now->copy()->startOfWeek()->format('Y-m-d');
+                    $filtros['fecha_fin']    = $now->copy()->endOfWeek()->format('Y-m-d');
+                    break;
+
+                case 'este_mes':
+                    // Rango del primer al último día del mes en curso
+                    $filtros['fecha_inicio'] = $now->copy()->startOfMonth()->format('Y-m-d');
+                    $filtros['fecha_fin']    = $now->copy()->endOfMonth()->format('Y-m-d');
+                    break;
+
+                case 'este_anio':
+                    // Rango del primer al último día del año en curso
+                    $filtros['fecha_inicio'] = $now->copy()->startOfYear()->format('Y-m-d');
+                    $filtros['fecha_fin']    = $now->copy()->endOfYear()->format('Y-m-d');
+                    break;
+
+                case 'personalizado':
+                    if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
+                        $filtros['fecha_inicio'] = $request->fecha_inicio;
+                        $filtros['fecha_fin']    = $request->fecha_fin;
+                    }
+                    break;
+            }
+        }
+
+        if ($filtros && count($filtros) > 0) {
+            $prestamos_libros = (new PrestamoLibro())->get_prestamos_libros($filtros);
+        } else {
+            $prestamos_libros = (new PrestamoLibro())->get_all_prestamos_libros();
+        }
 
         return response()->json([
             'data' => $prestamos_libros

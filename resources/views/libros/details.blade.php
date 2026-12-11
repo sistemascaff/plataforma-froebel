@@ -139,10 +139,17 @@
                             <tr>
                                 <td class="fw-bold text-primary text-center align-middle">{{ $loop->iteration }}</td>
                                 <td class="align-middle">
-                                    {{ "({$prestamo->persona->tipo_perfil}) {$prestamo->persona->apellidos_nombres}" }}
+                                    {!! "<span class=\"badge bg-secondary bg-opacity-10 text-muted\">{$prestamo->persona->tipo_perfil}</span> <b>{$prestamo->persona->apellidos_nombres}</b>" !!}
                                 </td>
-                                <td class="align-middle">{{ $prestamo->curso ?: '-' }}</td>
-                                <td class="align-middle">{{ $prestamo->celular ?: '-' }}</td>
+                                <td class="align-middle">
+                                    @php
+                                        $curso = $prestamo->curso;
+                                    @endphp
+                                    <span class="badge {{ $curso !== 'N/A' ? 'bg-info text-dark' : 'bg-secondary' }}">
+                                        {{ $curso }}
+                                    </span>
+                                </td>
+                                <td class="align-middle">{{ $prestamo->celular }}</td>
                                 <td class="align-middle">{{ date('d/m/Y H:i', strtotime($prestamo->fecha_registro)) }}</td>
                                 <td class="align-middle">{{ date('d/m/Y', strtotime($prestamo->fecha_devolucion)) }}</td>
                                 <td class="align-middle">

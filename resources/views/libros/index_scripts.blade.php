@@ -96,13 +96,13 @@
                             window.Helpers.abreviarCurso(cursoRaw) :
                             cursoRaw;
 
-                        const curso = abreviar ? ` (${abreviar})` : '';
+                        const curso = abreviar ? ` <span class="badge bg-info text-dark">${abreviar}</span>` : '';
 
                         const prestado_a = row.prestado ?
-                            `${row.prestado.tipo_perfil} ${curso} - ${row.prestado.apellidos_nombres}` :
-                            '-';
+                            `<span class="badge bg-secondary bg-opacity-10 text-muted">${row.prestado.tipo_perfil}</span> ${curso} <b>${row.prestado.apellidos_nombres}</b>` :
+                            '';
 
-                        return `<b class="text-info">${prestado_a.trim()}</b>`;
+                        return `${prestado_a.trim()}`;
                     }
                 },
                 {
@@ -130,42 +130,49 @@
                 },
                 {
                     data: "fecha_actualizacion",
+                    visible: false,
                     render: function(data, type, row) {
                         return data ? moment(data).format('DD/MM/YYYY HH:mm:ss') : '';
                     }
                 },
                 {
                     data: "fecha_eliminacion",
+                    visible: false,
                     render: function(data, type, row) {
                         return data ? moment(data).format('DD/MM/YYYY HH:mm:ss') : '';
                     }
                 },
                 {
                     data: "creado.correo",
+                    visible: false,
                     render: function(data, type, row) {
                         return data || '-';
                     }
                 },
                 {
                     data: "modificado.correo",
+                    visible: false,
                     render: function(data, type, row) {
                         return data || '-';
                     }
                 },
                 {
                     data: "eliminado.correo",
+                    visible: false,
                     render: function(data, type, row) {
                         return data || '-';
                     }
                 },
                 {
                     data: "ip",
+                    visible: false,
                     render: function(data, type, row) {
                         return data || '-';
                     }
                 },
                 {
                     data: "dispositivo",
+                    visible: false,
                     render: function(data, type, row) {
                         return data || '-';
                     }

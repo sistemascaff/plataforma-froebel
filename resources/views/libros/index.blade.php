@@ -112,7 +112,7 @@
         </div>
         <div class="card-body p-0">
             <div class="table-responsive p-3">
-                <table class="table table-bordered table-striped w-100 mb-0" id="dataTable">
+                <table class="table table-hover table-bordered table-striped w-100 mb-0" id="dataTable">
                     <thead>
                         <tr>
                             <th>#</th>

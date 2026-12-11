@@ -217,13 +217,14 @@
                             window.Helpers.abreviarCurso(cursoRaw) :
                             cursoRaw;
 
-                        const curso = abreviar ? ` (${abreviar})` : '';
+                        const curso = abreviar ?
+                            ` <span class="badge bg-info text-dark">${abreviar}</span>` : '';
 
                         const prestado_a = row.prestado ?
-                            `${row.prestado.tipo_perfil} ${curso} - ${row.prestado.apellidos_nombres}` :
-                            '-';
+                            `<span class="badge bg-secondary bg-opacity-10 text-muted">${row.prestado.tipo_perfil}</span> ${curso} <b>${row.prestado.apellidos_nombres}</b>` :
+                            '';
 
-                        return `<b class="text-info">${prestado_a.trim()}</b>`;
+                        return `${prestado_a.trim()}`;
                     }
                 },
                 {

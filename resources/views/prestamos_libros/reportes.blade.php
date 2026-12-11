@@ -35,13 +35,13 @@
                 </div>
                 <div class="card-body">
                     <form class="row g-3" method="GET">
-                        <div class="col-md-5">
+                        <div class="col-md-3">
                             <label for="fecha_inicio" class="form-label fw-bold">Fecha inicio</label>
                             <input type="date" name="fecha_inicio" class="form-control"
                                 value="{{ $fecha_inicio ?? date('Y-m-d', strtotime('-3 months')) }}"
                                 max="{{ date('Y-m-d') }}">
                         </div>
-                        <div class="col-md-5">
+                        <div class="col-md-3">
                             <label for="fecha_fin" class="form-label fw-bold">Fecha fin</label>
                             <input type="date" name="fecha_fin" class="form-control"
                                 value="{{ date('Y-m-d', strtotime($fecha_fin)) ?? date('Y-m-d') }}"
@@ -125,9 +125,19 @@
                                     <td class="align-middle">{{ $libro->autor }}</td>
                                     <td class="align-middle">{{ $libro->editorial }}</td>
                                     <td class="align-middle">
-                                        {{ "({$prestamo_libro->persona->tipo_perfil}) {$prestamo_libro->persona->apellidos_nombres}" }}
+                                        @php
+                                            $perfil = $prestamo_libro->persona->tipo_perfil;
+                                            $curso =
+                                                $prestamo_libro->curso !== 'N/A'
+                                                    ? helper_abreviar_curso($prestamo_libro->curso)
+                                                    : 'N/A';
+                                        @endphp
+                                        {!! "<span class=\"badge bg-secondary bg-opacity-10 text-muted\">{$prestamo_libro->persona->tipo_perfil}</span> {$prestamo_libro->persona->apellidos_nombres}" !!}
                                     </td>
-                                    <td class="align-middle">{{ $prestamo_libro->curso }}</td>
+                                    <td class="align-middle">
+                                        <span
+                                            class="badge {{ $curso !== 'N/A' ? 'bg-info text-dark' : 'bg-secondary' }}">{{ $curso }}</span>
+                                    </td>
                                     <td class="align-middle">
                                         {{ date('d/m/Y H:i', strtotime($prestamo_libro->fecha_registro)) }}</td>
                                     <td class="align-middle text-center">
@@ -159,7 +169,7 @@
             <h5 class="mb-0 fw-bold text-info">2. Libros Más Prestados</h5>
         </div>
         <div class="card-body">
-            
+
             <div style="position: relative; height: 450px; width: 100%;">
                 <canvas id="chart-libros-mas-prestados"></canvas>
             </div>
@@ -255,7 +265,13 @@
                         @foreach ($prestamos_por_curso as $curso)
                             <tr>
                                 <td class="text-center fw-bold">{{ $loop->iteration }}</td>
-                                <td>{{ $curso->curso }}</td>
+                                @php
+                                    $c = $curso->curso !== 'N/A' ? $curso->curso : 'N/A';
+                                @endphp
+                                <td>
+                                    <span
+                                        class="badge {{ $c !== 'N/A' ? 'bg-info text-dark' : 'bg-secondary' }}">{{ $c }}</span>
+                                </td>
                                 <td class="text-center fw-bold text-primary">{{ $curso->total }}</td>
                             </tr>
                         @endforeach
@@ -293,7 +309,10 @@
                         @foreach ($prestamos_por_tipo_perfil as $tipo_perfil)
                             <tr>
                                 <td class="text-center fw-bold">{{ $loop->iteration }}</td>
-                                <td>{{ $tipo_perfil->tipo_perfil }}</td>
+                                <td>
+                                    <span
+                                        class="badge bg-secondary bg-opacity-10 text-muted">{{ $tipo_perfil->tipo_perfil }}</span>
+                                </td>
                                 <td class="text-center fw-bold text-primary">{{ $tipo_perfil->total }}</td>
                             </tr>
                         @endforeach
@@ -372,9 +391,18 @@
                             <tr>
                                 <td class="align-middle text-center fw-bold">{{ $loop->iteration }}</td>
                                 <td class="align-middle">
-                                    {{ "({$prestamo_pendiente->persona->tipo_perfil}) {$prestamo_pendiente->persona->apellidos_nombres}" }}
+                                    {!! "<span class='badge bg-secondary bg-opacity-10 text-muted'>{$prestamo_pendiente->persona->tipo_perfil}</span> {$prestamo_pendiente->persona->apellidos_nombres}" !!}
                                 </td>
-                                <td class="align-middle">{{ $prestamo_pendiente->curso }}</td>
+                                <td class="align-middle">
+                                    @php
+                                        $c =
+                                            $prestamo_pendiente->curso !== 'N/A'
+                                                ? helper_abreviar_curso($prestamo_pendiente->curso)
+                                                : 'N/A';
+                                    @endphp
+                                    <span
+                                        class="badge {{ $c !== 'N/A' ? 'bg-info text-dark' : 'bg-secondary' }}">{{ $c }}</span>
+                                </td>
                                 <td class="align-middle">{{ $prestamo_pendiente->celular }}</td>
                                 <td class="align-middle text-center fw-bold text-danger">
                                     {{ $prestamo_pendiente->cantidad_adeudados }}</td>
@@ -454,9 +482,15 @@
                             <tr>
                                 <td class="text-center fw-bold align-middle">{{ $loop->iteration }}</td>
                                 <td class="align-middle">
-                                    {{ "({$prestamo_total->persona->tipo_perfil}) {$prestamo_total->persona->apellidos_nombres}" }}
+                                    {!! "<span class=\"badge bg-secondary bg-opacity-10 text-muted\">{$prestamo_total->persona->tipo_perfil}</span> {$prestamo_total->persona->apellidos_nombres}" !!}
                                 </td>
-                                <td class="align-middle">{{ $prestamo_total->curso }}</td>
+                                @php
+                                    $c = $prestamo_total->curso !== 'N/A' ? $prestamo_total->curso : 'N/A';
+                                @endphp
+                                <td class="align-middle">
+                                    <span
+                                        class="badge {{ $c !== 'N/A' ? 'bg-info text-dark' : 'bg-secondary' }}">{{ $c }}</span>
+                                </td>
                                 <td class="align-middle">{{ $prestamo_total->celular }}</td>
                                 <td class="text-center fw-bold text-primary align-middle">
                                     {{ $prestamo_total->total_libros }}</td>

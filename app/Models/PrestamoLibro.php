@@ -67,6 +67,30 @@ class PrestamoLibro extends Model
             ->get();
     }
 
+    public function get_prestamos_libros(array $filtros = [])
+    {
+        return $this::with([
+            'libros' => function ($q) {
+                $q->orderBy('codigo', 'ASC'); // ordenar los libros por código
+            },
+            'libros.prestado',
+            'persona',
+            'creado:id_usuario,correo',
+            'modificado:id_usuario,correo',
+            'eliminado:id_usuario,correo'
+        ])
+            ->when(
+                $filtros['fecha_exacta'] ?? null,
+                fn($q, $fecha) => $q->whereDate('fecha_registro', $fecha)
+            )
+            ->when(
+                isset($filtros['fecha_inicio']) && isset($filtros['fecha_fin']),
+                fn($q) => $q->whereDate('fecha_registro', '>=', $filtros['fecha_inicio'])
+                    ->whereDate('fecha_registro', '<=', $filtros['fecha_fin'])
+            )
+            ->orderBy('id_prestamo_libro', 'DESC')
+            ->get();
+    }
 
     public function get_prestamo_libro($id_libro)
     {
