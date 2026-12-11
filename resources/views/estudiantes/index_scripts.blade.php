@@ -368,9 +368,12 @@
                     visible: ES_ADMINISTRADOR,
                 },
                 {
-                    data: "persona.usuario.correo",
-                    render: function(data) {
-                        return data ? data :
+                    // Correo del estudiante, si existe, con tooltip mostrando el nombre completo; si no, mostrar "Sin correo asignado"
+                    data: null,
+                    render: function(row) {
+                        const correo = row.persona?.usuario?.correo;
+                        const nombreCompleto = row.persona?.apellidos_nombres || '';
+                        return correo ? `<span data-bs-toggle="tooltip" data-bs-placement="top" title="${nombreCompleto}">${correo}</span>` :
                             '<span class="badge bg-warning text-dark">Sin correo asignado</span>';
                     }
                 },

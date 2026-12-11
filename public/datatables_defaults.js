@@ -101,6 +101,58 @@ const dtLanguage = {
     }
 };
 
+/**
+ * Limpia el contenido HTML de celdas (body) y encabezados (header) para exportación.
+ * - Elimina inputs, botones e iconos decorativos.
+ * - Convierte <br> y bloques en saltos de línea limpios.
+ * - Colapsa espacios múltiples producto de la indentación HTML.
+ */
+const limpiarTextoExportacion = (data, esHeader = false) => {
+    if (data === null || data === undefined) return '';
+    if (typeof data !== 'string') return data;
+
+    // Convertir <br> a un marcador temporal antes de parsear el DOM
+    const htmlConSaltos = data.replace(/<br\s*\/?>/gi, '\n');
+
+    const contenedor = document.createElement('div');
+    contenedor.innerHTML = htmlConSaltos;
+
+    // Eliminar elementos interactivos o decorativos que no deben exportarse como texto
+    contenedor.querySelectorAll('input, select, textarea, button, script, style, i.fa, i.fa-solid, i.fa-duotone, i.bi').forEach(el => el.remove());
+
+    // Extraer texto decodificado por el navegador (resuelve &nbsp;, &amp;, etc.)
+    let texto = contenedor.textContent || contenedor.innerText || '';
+
+    if (esHeader) {
+        // En encabezados siempre queremos una sola línea limpia
+        return texto.replace(/\s+/g, ' ').trim();
+    }
+
+    // En celdas (body): colapsar espacios/tabs horizontales múltiples sin borrar los \n intencionales
+    return texto
+        .replace(/\u00A0/g, ' ')          // Reemplazar espacios duros (&nbsp;)
+        .replace(/[ \t\r]+/g, ' ')        // Colapsar múltiples espacios/tabs en uno solo
+        .replace(/\n\s+/g, '\n')          // Quitar espacios al inicio de cada nueva línea
+        .replace(/\s+\n/g, '\n')          // Quitar espacios al final de cada línea
+        .replace(/\n{2,}/g, '\n')         // Evitar múltiples saltos de línea vacíos seguidos
+        .trim();
+};
+
+// Configuración compartida de exportOptions para copy, csv, excel y pdf
+const dtExportOptionsBase = {
+    // Exporta columnas visibles y excluye automáticamente columnas marcadas con class="no-export" (ej. checkboxes o acciones)
+    columns: ':visible:not(.no-export)',
+    stripHtml: false,
+    format: {
+        header: function (data, columnIdx, node) {
+            return limpiarTextoExportacion(data, true);
+        },
+        body: function (data, row, column, node) {
+            return limpiarTextoExportacion(data, false);
+        }
+    }
+};
+
 const dtGlobalConfig = {
     responsive: true,
     lengthChange: true,
@@ -111,44 +163,35 @@ const dtGlobalConfig = {
     pageLength: 100,
     dom: 'Blfrtip',
     buttons: [
-        { extend: 'copy', className: 'btn btn-secondary', exportOptions: { columns: ':visible' } },
-        { extend: 'csv', className: 'btn btn-success', exportOptions: { columns: ':visible' } },
+        {
+            extend: 'copy',
+            className: 'btn btn-secondary shadow-sm',
+            exportOptions: dtExportOptionsBase
+        },
+        {
+            extend: 'csv',
+            className: 'btn btn-success shadow-sm',
+            exportOptions: dtExportOptionsBase
+        },
         {
             extend: 'excel',
-            className: 'btn btn-success',
-            exportOptions: {
-                columns: ':visible',
-                stripHtml: false,
-                format: {
-                    body: function (data, row, column, node) {
-                        if (typeof data === 'string') {
-                            data = data.replace(/<br\s*\/?>/ig, '\n');
-                            data = data.replace(/<[^>]*>?/gm, '');
-                        }
-                        return data;
-                    }
-                }
-            }
+            className: 'btn btn-success shadow-sm',
+            exportOptions: dtExportOptionsBase
         },
         {
             extend: 'pdf',
-            className: 'btn btn-danger',
-            exportOptions: {
-                columns: ':visible',
-                stripHtml: false,
-                format: {
-                    body: function (data, row, column, node) {
-                        if (typeof data === 'string') {
-                            data = data.replace(/<br\s*\/?>/ig, '\n');
-                            data = data.replace(/<[^>]*>?/gm, '');
-                        }
-                        return data;
-                    }
-                }
-            }
+            className: 'btn btn-danger shadow-sm',
+            exportOptions: dtExportOptionsBase
         },
-        { extend: 'colvis', className: 'btn btn-info' },
-        { extend: 'searchBuilder', className: 'btn btn-warning' }
+        {
+            extend: 'colvis',
+            className: 'btn btn-info shadow-sm',
+            columns: ':not(.no-export)' // También evita que la columna de checkbox salga en el menú de columnas
+        },
+        {
+            extend: 'searchBuilder',
+            className: 'btn btn-warning shadow-sm'
+        }
     ]
 };
 
