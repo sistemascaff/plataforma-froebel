@@ -238,13 +238,33 @@
                         const url_licencia =
                             `{{ route('estudiantes_licencias.index') }}?id_estudiante=${row.id_estudiante}`;
 
+                        const nombreCompleto = row.persona?.apellidos_nombres || '';
+                        const correoUsuario = row.persona?.usuario?.correo || '';
+
                         let botones = `<div class="btn-group" role="group">`;
+
+                        // Botón para copiar nombre completo
+                        botones += `
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-copiar-nombre"
+                                    data-nombre="${nombreCompleto}"
+                                    data-bs-toggle="tooltip" title="Copiar nombre completo">
+                                <i class="fa-duotone fa-solid fa-user-tag"></i>
+                            </button>`;
+
+                        // Botón para copiar correo electrónico
+                        botones += `
+                            <button type="button" class="btn btn-outline-info btn-sm btn-copiar-correo"
+                                    data-correo="${correoUsuario}"
+                                    ${!correoUsuario ? 'disabled' : ''}
+                                    data-bs-toggle="tooltip" title="${correoUsuario ? 'Copiar correo' : 'Sin correo asignado'}">
+                                <i class="fa-duotone fa-solid fa-envelope"></i>
+                            </button>`;
 
                         if (PUEDE_CREAR_LICENCIAS && row.estado == 1) {
                             botones += `
                             <a class="btn btn-info btn-sm" href="${url_licencia}" target="_blank" rel="noopener noreferrer"
                                 data-bs-toggle="tooltip" title="Registrar licencia">
-                                <i class="fa-duotone fa-solid fa-file-medical me-1"></i>Crear licencia
+                                <i class="fa-duotone fa-solid fa-file-medical"></i>
                             </a>`;
                         }
 
@@ -252,14 +272,14 @@
                         botones += `
                             <a class="btn btn-primary btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer"
                                 data-bs-toggle="tooltip" title="Detalles">
-                                <i class="fa-duotone fa-solid fa-list me-1"></i>Detalles
+                                <i class="fa-duotone fa-solid fa-list"></i>
                             </a>`;
 
                         if (PUEDE_EDITAR) {
                             botones += `
                             <button type="button" class="btn btn-warning btn-sm btn-editar"
                                     data-id="${row.id_estudiante}" data-bs-toggle="tooltip" title="Editar">
-                                <i class="fa-duotone fa-solid fa-edit me-1"></i>Editar
+                                <i class="fa-duotone fa-solid fa-edit"></i>
                             </button>`;
                         }
 
@@ -271,9 +291,9 @@
                             botones += `
                             <button type="button" class="btn btn-${colorBtn} btn-sm btn-cambiar-estado"
                                     data-id="${row.id_estudiante}" data-estado="${row.estado}"
-                                    data-nombre="${row.persona.apellidos_nombres}"
+                                    data-nombre="${nombreCompleto}"
                                     data-bs-toggle="tooltip" title="${titleBtn}">
-                                <i class="fa-duotone fa-solid fa-toggle-${iconBtn} me-1"></i>${titleBtn}
+                                <i class="fa-duotone fa-solid fa-toggle-${iconBtn}"></i>
                             </button>`;
                         }
 
@@ -708,6 +728,40 @@
                         }
                     });
                 }
+            });
+        });
+
+        // ─── COPIAR NOMBRE Y CORREO AL PORTAPAPELES ────────────────────────────────
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true,
+            theme: localStorage.getItem('theme') || 'dark'
+        });
+
+        $(document).on('click', '.btn-copiar-nombre', function() {
+            const nombre = $(this).data('nombre');
+            if (!nombre) return;
+
+            navigator.clipboard.writeText(nombre).then(() => {
+                Toast.fire({
+                    icon: 'success',
+                    title: 'Nombre completo copiado'
+                });
+            });
+        });
+
+        $(document).on('click', '.btn-copiar-correo', function() {
+            const correo = $(this).data('correo');
+            if (!correo) return;
+
+            navigator.clipboard.writeText(correo).then(() => {
+                Toast.fire({
+                    icon: 'success',
+                    title: 'Correo copiado al portapapeles'
+                });
             });
         });
     });

@@ -226,7 +226,8 @@
                                             <div class="d-flex justify-content-between align-items-center">
                                                 <div>
                                                     {{ $estudiante->persona->apellidos_nombres }}
-                                                    <span class="badge bg-secondary ms-2 curso" data-bs-toggle="tooltip" data-bs-placement="right"
+                                                    <span class="badge bg-secondary ms-2 curso" data-bs-toggle="tooltip"
+                                                        data-bs-placement="right"
                                                         title="{{ $estudiante->curso->curso }}">
                                                         {{ helper_abreviar_curso($estudiante->curso->curso) }}
                                                     </span>
@@ -259,10 +260,26 @@
                                                 </div>
                                             @elseif ($tieneLicencia)
                                                 <div class="mt-2">
-                                                    <span class="badge bg-info text-dark mb-1">Licencia:
-                                                        {{ ucwords(str_replace('_', ' ', $licencia->tipo)) }}
-                                                        -
-                                                        {{ $licencia->justificacion }}</span><br>
+                                                    <span class="badge bg-info text-dark mb-1">
+                                                        Licencia: {{ ucwords(str_replace('_', ' ', $licencia->tipo)) }}
+                                                    </span>
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-outline-secondary py-0 px-2 mb-1"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#justificacion-licencia-{{ $estudiante->id_estudiante }}"
+                                                        aria-expanded="false"
+                                                        title="Mostrar/Ocultar justificación privada">
+                                                        <i class="fa-solid fa-duotone fa-eye-slash me-1"></i>Motivo
+                                                    </button><br>
+
+                                                    <div class="collapse mb-1"
+                                                        id="justificacion-licencia-{{ $estudiante->id_estudiante }}">
+                                                        <div
+                                                            class="small fw-normal fst-italic border-start border-info border-3 ps-2 py-1 text-muted">
+                                                            {{ $licencia->justificacion }}
+                                                        </div>
+                                                    </div>
+
                                                     <span class="badge bg-primary">Desde
                                                         {{ date('d/m/Y H:i', strtotime($licencia->fecha_inicio)) }}</span>
                                                     <span class="badge bg-danger">Hasta
@@ -357,8 +374,8 @@
                                                         class="form-control form-control-sm shadow-sm input-tiempo-atraso"
                                                         name="estudiantes[{{ $index }}][tiempo_atraso]"
                                                         id="tiempo_atraso_{{ $index }}" min="1"
-                                                        max="60" placeholder="Min." title="Minutos de atraso" data-bs-toggle="tooltip"
-                                                        style="display: none; width: 70px;">
+                                                        max="60" placeholder="Min." title="Minutos de atraso"
+                                                        data-bs-toggle="tooltip" style="display: none; width: 70px;">
 
                                                     <!-- Campo de Justificación de Permiso (Oculto por defecto) -->
                                                     <input type="text"
@@ -367,8 +384,7 @@
                                                         id="justificacion_permiso_{{ $index }}" maxlength="100"
                                                         placeholder="Motivo del permiso..."
                                                         title="Justificación del permiso (Máx. 100 caracteres)"
-                                                        data-bs-toggle="tooltip"
-                                                        data-bs-placement="left"
+                                                        data-bs-toggle="tooltip" data-bs-placement="left"
                                                         style="display: none; width: 170px;">
                                                 </div>
 

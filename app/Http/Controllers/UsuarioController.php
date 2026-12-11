@@ -21,6 +21,11 @@ class UsuarioController extends Controller
 
     public function view_iniciar_sesion()
     {
+        // Si el usuario ya está autenticado, redirigirlo al dashboard
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
         return view('usuarios.login');
     }
 

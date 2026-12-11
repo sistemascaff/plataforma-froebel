@@ -303,10 +303,25 @@
                                         </div>
                                     @elseif ($detalle->estudiante_licencia)
                                         <div class="mt-1">
-                                            <span class="badge bg-info text-dark mb-1">Licencia:
+                                            <span class="badge bg-info text-dark mb-1">
+                                                Licencia:
                                                 {{ ucwords(str_replace('_', ' ', $detalle->estudiante_licencia->tipo)) }}
-                                                -
-                                                {{ $detalle->estudiante_licencia->justificacion }}</span><br>
+                                            </span>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 mb-1"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#justificacion-detalle-{{ $detalle->estudiante_licencia->id_estudiante_licencia }}"
+                                                aria-expanded="false" title="Mostrar/Ocultar justificación privada">
+                                                <i class="fa-solid fa-duotone fa-eye-slash me-1"></i>Motivo
+                                            </button><br>
+
+                                            <div class="collapse mb-1"
+                                                id="justificacion-detalle-{{ $detalle->estudiante_licencia->id_estudiante_licencia }}">
+                                                <div
+                                                    class="small fw-normal fst-italic border-start border-info border-3 ps-2 py-1 text-muted">
+                                                    {{ $detalle->estudiante_licencia->justificacion }}
+                                                </div>
+                                            </div>
+
                                             <span class="badge bg-primary">Desde
                                                 {{ date('d/m/Y H:i', strtotime($detalle->estudiante_licencia->fecha_inicio)) }}</span>
                                             <span class="badge bg-danger">Hasta
@@ -330,7 +345,8 @@
                                 </td>
                                 <td class="text-center align-middle">
                                     <span class="badge bg-secondary curso"
-                                        title="{{ $detalle->estudiante->curso->curso }}" data-bs-toggle="tooltip" data-bs-placement="left">
+                                        title="{{ $detalle->estudiante->curso->curso }}" data-bs-toggle="tooltip"
+                                        data-bs-placement="left">
                                         {{ helper_abreviar_curso($detalle->estudiante->curso->curso) }}
                                     </span>
                                 </td>
