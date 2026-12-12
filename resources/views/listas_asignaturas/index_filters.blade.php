@@ -51,13 +51,26 @@
                     <option value="mixto">MIXTO</option>
                 </select>
             </div>
+            @php
+                $esDocente = Auth::user()->persona?->tipo_perfil === 'DOCENTE';
+                $docenteActual = Auth::user()->persona?->docente;
+            @endphp
+
             <div class="col-md-2">
                 <label for="filter_id_docente" class="form-label text-muted fw-bold">Docente:</label>
                 <select class="form-select" id="filter_id_docente">
-                    <option value="">Todos</option>
-                    @foreach ($docentes as $docente)
-                        <option value="{{ $docente->id_docente }}">{{ $docente->persona->nombres_apellidos }}</option>
-                    @endforeach
+                    @if ($esDocente && $docenteActual)
+                        <option value="{{ $docenteActual->id_docente }}" selected>
+                            {{ Auth::user()->persona->nombres_apellidos }}
+                        </option>
+                    @else
+                        <option value="">Todos</option>
+                        @foreach ($docentes as $docente)
+                            <option value="{{ $docente->id_docente }}">
+                                {{ $docente->persona->nombres_apellidos }}
+                            </option>
+                        @endforeach
+                    @endif
                 </select>
             </div>
             <div class="col-md-2">

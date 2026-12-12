@@ -24,7 +24,9 @@
     }
 
     $(document).ready(function() {
-        cargarDocentesSelect();
+        if (PUEDE_EDITAR_DOCENTES) {
+            cargarDocentesSelect();
+        }
 
         $('#docente').select2({
             width: '100%',
@@ -62,6 +64,39 @@
                 },
                 error: function(xhr, error, thrown) {
                     console.error("Error al cargar los datos:", error);
+                }
+            },
+            drawCallback: function(settings) {
+                let api = this.api();
+                let filteredData = api.rows({
+                    search: 'applied'
+                }).data().toArray();
+
+                let kpiTotal = filteredData.length;
+                let kpiBloqueCurso = 0;
+                let kpiBloqueMixto = 0;
+                let kpiSinDocente = 0;
+
+                filteredData.forEach(row => {
+                    const tipoBloque = row.asignatura?.tipo_bloque;
+                    if (tipoBloque === 'curso') {
+                        kpiBloqueCurso++;
+                    } else if (tipoBloque === 'mixto') {
+                        kpiBloqueMixto++;
+                    }
+
+                    if (AUTH_PERFIL !== 'DOCENTE' && !row.docente?.persona
+                        ?.nombres_apellidos) {
+                        kpiSinDocente++;
+                    }
+                });
+
+                $('#kpi-total').text(kpiTotal);
+                $('#kpi-bloque-curso').text(kpiBloqueCurso);
+                $('#kpi-bloque-mixto').text(kpiBloqueMixto);
+
+                if (AUTH_PERFIL !== 'DOCENTE') {
+                    $('#kpi-sin-docente').text(kpiSinDocente);
                 }
             },
             columns: [{

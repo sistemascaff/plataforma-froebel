@@ -129,6 +129,10 @@
                                         data-id="${row.id_horario_asignatura}" data-bs-toggle="tooltip" title="Editar">
                                     <i class="fa-duotone fa-solid fa-edit"></i>
                                 </button>
+                                <button type="button" class="btn btn-success btn-sm btn-clonar" 
+                                        data-id="${row.id_horario_asignatura}" data-bs-toggle="tooltip" title="Clonar">
+                                    <i class="fa-duotone fa-solid fa-clone"></i>
+                                </button>
                                 <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado" 
                                         data-id="${row.id_horario_asignatura}" data-estado="${row.estado}" data-nombre="${row.denominacion}" 
                                         data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Deshabilitar' : 'Habilitar'}">
@@ -155,7 +159,25 @@
             $('#modal-formulario').modal('show');
         });
 
+        $(document).on('click', '.btn-clonar', function() {
+            const id = $(this).data('id');
 
+            $.get("{{ route('horarios_asignaturas.index') . '/' }}" + id, function(horario_asignatura) {
+                $('#form-crear-o-editar input[name="id_horario_asignatura"]').val(0);
+                $('#form-crear-o-editar input[name="denominacion"]').val(horario_asignatura.data.denominacion);
+                
+                //retornar en formato HH:mm
+                $('#form-crear-o-editar input[name="hora_inicio"]').val(horario_asignatura.data.hora_inicio.substring(0, 5));
+                $('#form-crear-o-editar input[name="hora_fin"]').val(horario_asignatura.data.hora_fin.substring(0, 5));
+                $('#form-crear-o-editar select[name="id_nivel"]').val(horario_asignatura.data.id_nivel);
+                $('#form-crear-o-editar select[name="id_gestion"]').val(horario_asignatura.data.id_gestion);
+                
+                const titleElement = document.getElementById('modal-formulario-titulo');
+                titleElement.innerHTML =
+                    '<i class="fa-solid fa-duotone fa-clone"></i> CLONAR HORARIO DE ASIGNATURAS';
+                $('#modal-formulario').modal('show');
+            });
+        });
 
         $(document).on('click', '.btn-editar', function() {
             const id = $(this).data('id');
