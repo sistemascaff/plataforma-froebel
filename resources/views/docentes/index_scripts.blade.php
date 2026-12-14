@@ -27,14 +27,79 @@
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 },
+                data: function(d) {
+                    d.estado = $('#filter_estado').val();
+                },
                 error: function(xhr, error, thrown) {
                     console.error("Error al cargar los datos:", error);
                 }
+            },
+            drawCallback: function(settings) {
+                let api = this.api();
+                let filteredData = api.rows({
+                    search: 'applied'
+                }).data().toArray();
+
+                let kpiTotal = filteredData.length;
+                let kpiVarones = 0;
+                let kpiMujeres = 0;
+
+                filteredData.forEach(row => {
+                    const sexo = row.persona.sexo;
+                    if (sexo === 'M') {
+                        kpiVarones++;
+                    } else if (sexo === 'F') {
+                        kpiMujeres++;
+                    }
+                });
+
+                $('#kpi-total').text(kpiTotal);
+                $('#kpi-varones').text(kpiVarones);
+                $('#kpi-mujeres').text(kpiMujeres);
             },
             columns: [{
                     data: null,
                     render: function(data, type, row, meta) {
                         return meta.row + 1;
+                    }
+                },
+                {
+                    data: null,
+                    orderable: false,
+                    searchable: false,
+                    render: function(data, type, row) {
+                        const url_detalles = "{{ route('docentes.detalles', ':id') }}"
+                            .replace(':id', row.id_docente);
+                        const nombreCompleto = row.persona?.apellidos_nombres || '';
+                        const correoUsuario = row.persona?.usuario?.correo || '';
+                        return `
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-secondary btn-sm btn-copiar-nombre"
+                                        data-nombre="${nombreCompleto}"
+                                        data-bs-toggle="tooltip" title="Copiar nombre completo">
+                                    <i class="fa-duotone fa-solid fa-user-tag"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-info btn-sm btn-copiar-correo"
+                                        data-correo="${correoUsuario}"
+                                        ${!correoUsuario ? 'disabled' : ''}
+                                        data-bs-toggle="tooltip" title="${correoUsuario ? 'Copiar correo' : 'Sin correo asignado'}">
+                                    <i class="fa-duotone fa-solid fa-envelope"></i>
+                                </button>
+                                <a class="btn btn-info btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer"
+                                    data-bs-toggle="tooltip" title="Detalles">
+                                    <i class="fa-duotone fa-solid fa-eye"></i>
+                                </a>
+                                <button type="button" class="btn btn-warning btn-sm btn-editar"
+                                        data-id="${row.id_docente}" data-bs-toggle="tooltip" title="Editar">
+                                    <i class="fa-duotone fa-solid fa-edit"></i>
+                                </button>
+                                <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado"
+                                        data-id="${row.id_docente}" data-estado="${row.estado}"
+                                        data-nombre="${nombreCompleto}"
+                                        data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Activar'}">
+                                    <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
+                                </button>
+                            </div>`;
                     }
                 },
                 {
@@ -55,7 +120,10 @@
                     data: "persona.apellido_materno"
                 },
                 {
-                    data: "persona.nombres"
+                    data: "persona.nombres",
+                    render: function(data) {
+                        return `<b>${data}</b>`
+                    }
                 },
                 {
                     data: "persona.documento_identificacion"
@@ -127,7 +195,7 @@
                     render: function(data) {
                         if (data == 1) return '<span class="badge bg-success">ACTIVO</span>';
                         if (data == 0)
-                        return '<span class="badge bg-secondary">ARCHIVADO</span>';
+                            return '<span class="badge bg-secondary">ARCHIVADO</span>';
                         return '<span class="badge bg-warning">DESCONOCIDO</span>';
                     }
                 },
@@ -178,37 +246,17 @@
                     render: function(data) {
                         return data || '-';
                     }
-                },
-                {
-                    data: null,
-                    orderable: false,
-                    searchable: false,
-                    render: function(data, type, row) {
-                        const url_detalles = "{{ route('docentes.detalles', ':id') }}"
-                            .replace(':id', row.id_docente);
-                        return `
-                            <div class="btn-group" role="group">
-                                <a class="btn btn-info btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer"
-                                    data-bs-toggle="tooltip" title="Detalles">
-                                    <i class="fa-duotone fa-solid fa-eye"></i>
-                                </a>
-                                <button type="button" class="btn btn-warning btn-sm btn-editar"
-                                        data-id="${row.id_docente}" data-bs-toggle="tooltip" title="Editar">
-                                    <i class="fa-duotone fa-solid fa-edit"></i>
-                                </button>
-                                <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado"
-                                        data-id="${row.id_docente}" data-estado="${row.estado}"
-                                        data-nombre="${row.persona.nombres_apellidos}"
-                                        data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Activar'}">
-                                    <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
-                                </button>
-                            </div>`;
-                    }
                 }
             ],
             ...dtDefaults,
         }).buttons().container().appendTo('#dataTable-export-buttons-container');
 
+        vincularSwalCargandoDT($("#dataTable").DataTable());
+
+        $("#btn-filtrar").on("click", function(e) {
+            e.preventDefault();
+            $("#dataTable").DataTable().ajax.reload();
+        });
 
         // ─── CREAR ───────────────────────────────────────────────────────────────────
         $(document).on('click', '.btn-crear', function() {
@@ -269,7 +317,7 @@
                 form.find('input[name="documento_complemento"]').val(d.persona
                     .documento_complemento);
                 form.find('select[name="documento_expedido"]').val(d.persona
-                .documento_expedido);
+                    .documento_expedido);
                 form.find('input[name="fecha_nacimiento"]').val(d.persona.fecha_nacimiento);
                 form.find('select[name="sexo"]').val(d.persona.sexo);
                 form.find('select[name="idioma"]').val(d.persona.idioma);
@@ -426,6 +474,40 @@
                         }
                     });
                 }
+            });
+        });
+
+        // ─── COPIAR NOMBRE Y CORREO AL PORTAPAPELES ────────────────────────────────
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true,
+            theme: localStorage.getItem('theme') || 'dark'
+        });
+
+        $(document).on('click', '.btn-copiar-nombre', function() {
+            const nombre = $(this).data('nombre');
+            if (!nombre) return;
+
+            navigator.clipboard.writeText(nombre).then(() => {
+                Toast.fire({
+                    icon: 'success',
+                    title: 'Nombre completo copiado'
+                });
+            });
+        });
+
+        $(document).on('click', '.btn-copiar-correo', function() {
+            const correo = $(this).data('correo');
+            if (!correo) return;
+
+            navigator.clipboard.writeText(correo).then(() => {
+                Toast.fire({
+                    icon: 'success',
+                    title: 'Correo copiado al portapapeles'
+                });
             });
         });
 

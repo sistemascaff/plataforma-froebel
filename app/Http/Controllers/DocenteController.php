@@ -40,10 +40,21 @@ class DocenteController extends Controller
         ]);
     }
 
-    public function listar()
+    public function listar(Request $request)
     {
         $tipo_perfil = Auth::user()->persona?->tipo_perfil;
-        $docentes = (new Docente())->get_all_docentes();
+        $filtros = [];
+        $docentes = null;
+
+        if ($request->estado !== null && $request->estado !== '') {
+            $filtros['estado'] = $request->estado;
+        }
+
+        if ($filtros && count($filtros) > 0) {
+            $docentes = (new Docente())->get_docentes($filtros);
+        } else {
+            $docentes = (new Docente())->get_all_docentes();
+        }
 
         // Solo si el usuario es un administrador, iterar sobre la colección para descifrar la contraseña
         if ($tipo_perfil === 'ADMINISTRADOR') {

@@ -10,6 +10,56 @@
         </button>
     </div>
 
+    @include('docentes.index_filters')
+
+    {{-- Tarjetas de métricas --}}
+    <div class="row g-3 mb-4">
+        <!-- Total Docentes -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex align-items-center p-3">
+                    <div class="p-3 rounded bg-primary bg-opacity-10 text-primary me-3">
+                        <i class="fa-duotone fa-chalkboard-user fa-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="text-muted small d-block mb-1">Total Docentes</span>
+                        <h3 id="kpi-total" class="fw-bold m-0 text-primary">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Varones -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex align-items-center p-3">
+                    <div class="p-3 rounded bg-info bg-opacity-10 text-info me-3">
+                        <i class="fa-duotone fa-mars fa-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="text-muted small d-block mb-1">Total Varones</span>
+                        <h3 id="kpi-varones" class="fw-bold m-0 text-info">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Mujeres -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex align-items-center p-3">
+                    <div class="p-3 rounded bg-danger bg-opacity-10 text-danger me-3">
+                        <i class="fa-duotone fa-venus fa-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="text-muted small d-block mb-1">Total Mujeres</span>
+                        <h3 id="kpi-mujeres" class="fw-bold m-0 text-danger">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="card shadow-sm mb-4">
         <div class="card-header p-3 d-flex justify-content-between align-items-center">
             <p class="mb-0">Seleccione una opción para <i class="fa-solid fa-duotone fa-file-export mx-1"></i> exportar o
@@ -23,6 +73,7 @@
                     <thead>
                         <tr>
                             <th class="text-center">#</th>
+                            <th class="text-center">Acciones</th>
                             <th class="text-center">Foto de perfil</th>
                             <th>Ap. paterno</th>
                             <th>Ap. materno</th>
@@ -52,7 +103,6 @@
                             <th>Archivado por</th>
                             <th>Ip</th>
                             <th>Dispositivo</th>
-                            <th class="text-center">Acciones</th>
                         </tr>
                     </thead>
                 </table>
