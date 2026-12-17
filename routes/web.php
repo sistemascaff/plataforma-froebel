@@ -5,6 +5,7 @@ use App\Http\Controllers\AsignaturaController;
 use App\Http\Controllers\AulaController;
 use App\Http\Controllers\CampoController;
 use App\Http\Controllers\CoordinacionController;
+use App\Http\Controllers\ColegioController;
 use App\Http\Controllers\CursoController;
 use App\Http\Controllers\DimensionController;
 use App\Http\Controllers\DocenteController;
@@ -197,6 +198,11 @@ Route::middleware(['session.acceso'])->group(function () {
     // MÓDULO CORE / ADMINISTRACIÓN COMPLETA
     // ==========================================
     Route::middleware(['perfil:ADMINISTRADOR,GERENTE GENERAL'])->group(function () {
+
+        Route::controller(ColegioController::class)->group(function () {
+            Route::get('colegio', 'view_index')->name('colegio.index');
+            Route::put('colegio', 'update')->name('colegio.update');
+        });
 
         Route::controller(UsuarioController::class)->group(function () {
             Route::get('usuarios', 'view_index')->name('usuarios.index');

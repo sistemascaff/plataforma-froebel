@@ -7,7 +7,8 @@
                 {{ Auth::user()->correo }}
             </div>
 
-            @if (Auth::user()->persona?->tipo_perfil === 'ADMINISTRADOR' || Auth::user()->persona?->tipo_perfil === 'GERENTE GENERAL')
+            @if (Auth::user()->persona?->tipo_perfil === 'ADMINISTRADOR' ||
+                    Auth::user()->persona?->tipo_perfil === 'GERENTE GENERAL')
                 @include('panel.admin_super.dashboard_header')
             @elseif (Auth::user()->persona?->tipo_perfil === 'DIRECTOR')
                 @include('panel.director.dashboard_header')
@@ -49,6 +50,18 @@
                             Mi perfil
                         </a>
                     </li>
+
+                    @if (Auth::user()->persona?->tipo_perfil === 'ADMINISTRADOR')
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{ route('colegio.index') }}">
+                                <i class="fa-solid fa-duotone fa-school"></i>
+                                Gestionar parámetros de colegio
+                            </a>
+                        </li>
+                    @endif
                     <li>
                         <hr class="dropdown-divider">
                     </li>

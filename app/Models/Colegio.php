@@ -43,7 +43,7 @@ class Colegio extends Model
         ])->orderBy('id_colegio', 'ASC')->get();
     }
 
-    /* Método (aún) no utilizado. */
+    /* Método utilizado solo para la vista de gestión de parámetros del colegio. */
     public function get_colegio($id_colegio)
     {
         return Colegio::with([

@@ -110,10 +110,14 @@ class Persona extends Model
         return Str::squish("{$this->apellido_paterno} {$this->apellido_materno} {$this->nombres}");
     }
 
-    public function get_personal()
+    public function get_personal(array $filtros = [])
     {
         return $this::with('usuario', 'creado:id_usuario,correo', 'modificado:id_usuario,correo', 'eliminado:id_usuario,correo')
             ->whereNotIn('tipo_perfil', ['DIRECTOR DE NIVEL', 'COORDINADOR', 'DOCENTE', 'ESTUDIANTE'])
+            ->when(
+                isset($filtros['estado']),
+                fn($q) => $q->where('personas.estado', $filtros['estado'])
+            )
             ->get();
     }
 

@@ -54,11 +54,23 @@ class PersonaController extends Controller
         }
     }
 
-    public function listar()
+    public function listar(Request $request)
     {
         $tipo_perfil = Auth::user()->persona?->tipo_perfil;
-        // La función get_personal() se salta la convención de nombres debido a que exceptúa los tipos de perfil que ya tienen sus módulos dedicados ([DIRECTOR DE NIVEL, COORDINADOR, DOCENTE] = Módulo de gestión de docentes) y ESTUDIANTE, por ende solo recupera a las demás personas que también son parte del personal administrativo y académico de la institución. 
-        $personas = (new Persona())->get_personal();
+        $filtros = [];
+        $personas = null;
+
+        if ($request->estado !== null && $request->estado !== '') {
+            $filtros['estado'] = $request->estado;
+        }
+
+        // La función get_personal() se salta la convención de nombres debido a que exceptúa los tipos de perfil que ya tienen sus módulos dedicados ([DIRECTOR DE NIVEL, COORDINADOR, DOCENTE] = Módulo de gestión de docentes) y ESTUDIANTE, por ende solo recupera a las demás personas que también son parte del personal administrativo y académico de la institución.
+
+        if ($filtros && count($filtros) > 0) {
+            $personas = (new Persona())->get_personal($filtros);
+        } else {
+            $personas = (new Persona())->get_personal();
+        }
 
         // Solo si el usuario es un administrador, iterar sobre la colección para descifrar la contraseña
         if ($tipo_perfil === 'ADMINISTRADOR') {

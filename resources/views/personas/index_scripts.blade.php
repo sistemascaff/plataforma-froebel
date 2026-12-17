@@ -25,12 +25,65 @@
                 type: "GET",
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                data: function(d) {
+                    d.estado = $('#filter_estado').val();
+                },
+                error: function(xhr, error, thrown) {
+                    console.error("Error al cargar los datos:", error);
                 }
+            },
+            drawCallback: function(settings) {
+                let api = this.api();
+                let filteredData = api.rows({
+                    search: 'applied'
+                }).data().toArray();
+
+                let kpiTotal = filteredData.length;
+                let kpiVarones = 0;
+                let kpiMujeres = 0;
+
+                filteredData.forEach(row => {
+                    const sexo = row.sexo;
+                    if (sexo === 'M') {
+                        kpiVarones++;
+                    } else if (sexo === 'F') {
+                        kpiMujeres++;
+                    }
+                });
+
+                $('#kpi-total').text(kpiTotal);
+                $('#kpi-varones').text(kpiVarones);
+                $('#kpi-mujeres').text(kpiMujeres);
             },
             columns: [{
                     data: null,
                     className: "text-center align-middle",
                     render: (data, type, row, meta) => meta.row + 1
+                },
+                {
+                    data: null,
+                    className: "text-center align-middle",
+                    orderable: false,
+                    searchable: false,
+                    render: function(data, type, row) {
+                        const url_detalles = "{{ route('personas.detalles', ':id') }}".replace(
+                            ':id', row.id_persona);
+                        return `
+                            <div class="btn-group shadow-sm" role="group">
+                                <a class="btn btn-info btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Detalles">
+                                    <i class="fa-duotone fa-solid fa-eye"></i>
+                                </a>
+                                <button type="button" class="btn btn-warning btn-sm btn-editar" data-id="${row.id_persona}" data-bs-toggle="tooltip" title="Editar">
+                                    <i class="fa-duotone fa-solid fa-edit"></i>
+                                </button>
+                                <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado" 
+                                        data-id="${row.id_persona}" data-estado="${row.estado}" data-nombre="${row.nombres} ${row.apellido_paterno}" 
+                                        data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Activar'}">
+                                    <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
+                                </button>
+                            </div>`;
+                    }
                 },
                 {
                     data: "usuario.url_foto_perfil",
@@ -69,6 +122,7 @@
                 },
                 {
                     data: "fecha_nacimiento",
+                    className: "text-center align-middle",
                     render: function(data) {
                         return data ? moment(data).format('DD/MM/YYYY') : '';
                     }
@@ -159,34 +213,17 @@
                     data: "dispositivo",
                     className: "align-middle",
                     render: data => data || '-'
-                },
-                {
-                    data: null,
-                    className: "text-center align-middle",
-                    orderable: false,
-                    searchable: false,
-                    render: function(data, type, row) {
-                        const url_detalles = "{{ route('personas.detalles', ':id') }}".replace(
-                            ':id', row.id_persona);
-                        return `
-                            <div class="btn-group shadow-sm" role="group">
-                                <a class="btn btn-info btn-sm" href="${url_detalles}" target="_blank" rel="noopener noreferrer" data-bs-toggle="tooltip" title="Detalles">
-                                    <i class="fa-duotone fa-solid fa-eye"></i>
-                                </a>
-                                <button type="button" class="btn btn-warning btn-sm btn-editar" data-id="${row.id_persona}" data-bs-toggle="tooltip" title="Editar">
-                                    <i class="fa-duotone fa-solid fa-edit"></i>
-                                </button>
-                                <button type="button" class="btn btn-${row.estado == 1 ? 'danger' : 'success'} btn-sm btn-cambiar-estado" 
-                                        data-id="${row.id_persona}" data-estado="${row.estado}" data-nombre="${row.nombres} ${row.apellido_paterno}" 
-                                        data-bs-toggle="tooltip" title="${row.estado == 1 ? 'Archivar' : 'Activar'}">
-                                    <i class="fa-duotone fa-solid fa-toggle-${row.estado == 1 ? 'off' : 'on'}"></i>
-                                </button>
-                            </div>`;
-                    }
                 }
             ],
             ...dtDefaults,
         }).buttons().container().appendTo('#dataTable-export-buttons-container');
+
+        vincularSwalCargandoDT($("#dataTable").DataTable());
+
+        $("#btn-filtrar").on("click", function(e) {
+            e.preventDefault();
+            $("#dataTable").DataTable().ajax.reload();
+        });
 
         // CREAR
         $(document).on('click', '.btn-crear', function() {
@@ -333,6 +370,7 @@
                         },
                         success: function(response) {
                             Swal.fire({
+                                theme: localStorage.getItem('theme') || 'dark',
                                 title: 'Actualizado',
                                 text: response.message,
                                 icon: 'success'
@@ -341,6 +379,7 @@
                         },
                         error: function() {
                             Swal.fire({
+                                theme: localStorage.getItem('theme') || 'dark',
                                 title: 'Error',
                                 text: `No se pudo ${accion} al personal`,
                                 icon: 'error'
