@@ -143,11 +143,29 @@ class EstudianteLicenciaController extends Controller
             $licencia->dispositivo    = $request->userAgent();
             $licencia->save();
 
-            // 2. Efecto Retroactivo: Buscar asistencias maestras que caigan dentro de la licencia
+            // Efecto Retroactivo: Buscar asistencias maestras que caigan dentro de la licencia
             $asistenciasAfectadas = DB::table('estudiantes_asistencias')
                 ->join('horarios_asignaturas', 'estudiantes_asistencias.id_horario_asignatura', '=', 'horarios_asignaturas.id_horario_asignatura')
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_inicio) <= ?", [$licencia->fecha_fin])
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_fin) >= ?", [$licencia->fecha_inicio])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_inicio_invierno
+                            ELSE horarios_asignaturas.hora_inicio
+                        END
+                    ) <= ?
+                ", [$licencia->fecha_fin])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_fin_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_fin_invierno
+                            ELSE horarios_asignaturas.hora_fin
+                        END
+                    ) >= ?
+                ", [$licencia->fecha_inicio])
                 ->pluck('estudiantes_asistencias.id_estudiante_asistencia');
 
             // 3. Sobreescribir automáticamente los detalles de asistencia del estudiante
@@ -251,8 +269,26 @@ class EstudianteLicenciaController extends Controller
             // 4. Efecto Retroactivo Normal: Buscar asistencias maestras que caigan dentro del NUEVO rango
             $asistenciasAfectadas = DB::table('estudiantes_asistencias')
                 ->join('horarios_asignaturas', 'estudiantes_asistencias.id_horario_asignatura', '=', 'horarios_asignaturas.id_horario_asignatura')
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_inicio) <= ?", [$licencia->fecha_fin])
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_fin) >= ?", [$licencia->fecha_inicio])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_inicio_invierno
+                            ELSE horarios_asignaturas.hora_inicio
+                        END
+                    ) <= ?
+                ", [$licencia->fecha_fin])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_fin_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_fin_invierno
+                            ELSE horarios_asignaturas.hora_fin
+                        END
+                    ) >= ?
+                ", [$licencia->fecha_inicio])
                 ->pluck('estudiantes_asistencias.id_estudiante_asistencia');
 
             // 5. Aplicar la Licencia a las asistencias afectadas del estudiante
@@ -260,6 +296,7 @@ class EstudianteLicenciaController extends Controller
                 DB::table('detalles_estudiantes_asistencias')
                     ->whereIn('id_estudiante_asistencia', $asistenciasAfectadas)
                     ->where('id_estudiante', $licencia->id_estudiante)
+                    ->whereNull('id_estudiante_suspension')
                     ->update([
                         'tipo' => 'LICENCIA',
                         'tiempo_atraso' => 0,

@@ -49,6 +49,7 @@
                             default => 'DESCONOCIDO',
                         };
                         $esHorarioNoRegular = $estudiante_asistencia->es_horario_no_regular === 1;
+                        $esHorarioDeInvierno = $estudiante_asistencia->es_horario_invierno === 1;
                     @endphp
                     <tr
                         class="{{ $estudiante_asistencia->detalles_estudiantes_asistencias_count === $estudiante_asistencia->presentes_count ? 'table-success' : ($estudiante_asistencia->otros_count > 0 ? 'table-secondary' : '') }}">
@@ -56,11 +57,25 @@
                         <td class="align-middle">
                             {{ date('d/m/Y', strtotime($estudiante_asistencia->fecha)) }}</td>
                         <td class="align-middle {{ $esHorarioNoRegular ? ' table-info' : '' }}">
-                            {{ "{$estudiante_asistencia->horario_asignatura->denominacion} ({$estudiante_asistencia->horario_asignatura->hora_inicio} - {$estudiante_asistencia->horario_asignatura->hora_fin})" }}
+                            {{ "{$estudiante_asistencia->horario_asignatura->denominacion}" }}
+                            
+                            {{-- Si no es horario de invierno, mostrar hora regular --}}
+                            @if (!$esHorarioDeInvierno)
+                                {{ "({$estudiante_asistencia->horario_asignatura->hora_inicio} - {$estudiante_asistencia->horario_asignatura->hora_fin})" }}
+                            @else
+                                {{ "({$estudiante_asistencia->horario_asignatura->hora_inicio_invierno} - {$estudiante_asistencia->horario_asignatura->hora_fin_invierno})" }}
+                            @endif
+
                             @if ($esHorarioNoRegular)
                                 <br>
-                                <span class="badge bg-info text-dark ms-1 shadow-sm">
+                                <span class="badge bg-warning text-dark ms-1 shadow-sm">
                                     <i class="fa-solid fa-duotone fa-clock me-1"></i>No regular
+                                </span>
+                            @endif
+                            @if ($esHorarioDeInvierno)
+                                <br>
+                                <span class="badge bg-info text-dark ms-1 shadow-sm">
+                                    <i class="fa-solid fa-duotone fa-snowflake me-1"></i>Invierno
                                 </span>
                             @endif
                         </td>

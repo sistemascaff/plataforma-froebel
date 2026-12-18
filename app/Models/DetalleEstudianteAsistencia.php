@@ -67,8 +67,8 @@ class DetalleEstudianteAsistencia extends Model
 
             // Eager Loading para la vista/Excel
             ->with([
-                'estudiante_asistencia:id_estudiante_asistencia,id_lista_asignatura,id_horario_asignatura,fecha,justificacion_otros,es_horario_no_regular,estado',
-                'estudiante_asistencia.horario_asignatura:id_horario_asignatura,id_nivel,id_gestion,denominacion,hora_inicio,hora_fin,estado',
+                'estudiante_asistencia:id_estudiante_asistencia,id_lista_asignatura,id_horario_asignatura,fecha,justificacion_otros,es_horario_no_regular,es_horario_invierno,estado',
+                'estudiante_asistencia.horario_asignatura:id_horario_asignatura,id_nivel,id_gestion,denominacion,hora_inicio,hora_fin,hora_inicio_invierno,hora_fin_invierno,estado',
                 'estudiante.curso:id_curso,id_grado,id_paralelo,curso,estado',
                 'estudiante:id_estudiante,id_persona,id_curso,estado',
                 'estudiante.persona:id_persona,id_colegio,apellido_paterno,apellido_materno,nombres',
@@ -115,10 +115,30 @@ class DetalleEstudianteAsistencia extends Model
                 $filtros['id_curso'] ?? null,
                 fn($q, $valor) => $q->where('cursos.id_curso', $valor)
             )
+            // ==========================================
+            // FILTROS DE HORARIOS
+            // ==========================================
+            ->when(
+                isset($filtros['es_horario_no_regular']),
+                function ($q) use ($filtros) {
+                    if ($filtros['es_horario_no_regular'] === 1) {
+                        $q->where('estudiantes_asistencias.es_horario_no_regular', 1);
+                    } else {
+                        $q->where(function ($sub) {
+                            $sub->whereNull('estudiantes_asistencias.es_horario_no_regular')
+                                ->orWhere('estudiantes_asistencias.es_horario_no_regular', 0);
+                        });
+                    }
+                }
+            )
+            ->when(
+                isset($filtros['es_horario_invierno']),
+                fn($q) => $q->where('estudiantes_asistencias.es_horario_invierno', $filtros['es_horario_invierno'])
+            )
 
             // ORDENAMIENTO (Fecha -> Horario -> Curso -> Estudiante)
             ->orderBy('estudiantes_asistencias.fecha', 'DESC')
-            ->orderBy('horarios_asignaturas.hora_inicio', 'ASC')
+            ->orderByRaw('CASE WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL THEN horarios_asignaturas.hora_inicio_invierno ELSE horarios_asignaturas.hora_inicio END ASC')
             ->orderBy('cursos.curso', 'ASC')
             ->orderBy('persona_estudiante.apellido_paterno', 'ASC')
             ->orderBy('persona_estudiante.apellido_materno', 'ASC')

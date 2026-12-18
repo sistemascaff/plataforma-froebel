@@ -72,6 +72,24 @@
                 </select>
             </div>
             <div class="col-md-3">
+                <label for="filter_es_horario_no_regular" class="form-label text-muted fw-bold">Horario no
+                    regular:</label>
+                <select class="form-select" id="filter_es_horario_no_regular">
+                    <option value="">Todos</option>
+                    <option value="1">Sí (No regular)</option>
+                    <option value="0">No (Regular)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="filter_es_horario_invierno" class="form-label text-muted fw-bold">Horario de
+                    invierno:</label>
+                <select class="form-select" id="filter_es_horario_invierno">
+                    <option value="">Todos</option>
+                    <option value="1">Sí (Invierno)</option>
+                    <option value="0">No (Normal)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
                 <button type="button" class="btn btn-primary w-100 shadow-sm" id="btn-filtrar">
                     <i class="fa-duotone fa-search me-1"></i>Filtrar
                 </button>

@@ -1,9 +1,8 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Obtenemos el ID del estudiante (desde Blade si es vista de detalles, o vacío si es el estudiante autenticado)
+        // ID del estudiante (desde Blade en vista de detalles, o vacío en el futuro panel del estudiante)
         const idEstudiante = "{{ $estudiante->id_estudiante ?? '' }}";
 
-        // Mapa de días (1 a 6)
         const diasMapa = {
             1: 'LUNES',
             2: 'MARTES',
@@ -13,7 +12,6 @@
             6: 'SÁBADO'
         };
 
-        // Construcción de la URL dinámica
         const urlHorario = new URL("{{ route('listas_asignaturas.horario_estudiante') }}", window.location
             .origin);
         if (idEstudiante) {
@@ -37,14 +35,35 @@
                 const data = res.data;
                 const fechaHoy = res.fecha_hoy;
                 const inicioSemana = res.fecha_inicio_semana;
+                const esHorarioInvierno = Boolean(res.es_horario_invierno);
+
+                const getHorasEfectivas = (horario, asistencia = null) => {
+                    const usarInvierno = asistencia ?
+                        Boolean(Number(asistencia.es_horario_invierno)) :
+                        esHorarioInvierno;
+
+                    return {
+                        inicioRaw: (usarInvierno && horario.hora_inicio_invierno) ?
+                            horario.hora_inicio_invierno :
+                            horario.hora_inicio,
+                        finRaw: (usarInvierno && horario.hora_fin_invierno) ?
+                            horario.hora_fin_invierno :
+                            horario.hora_fin,
+                        usarInvierno
+                    };
+                };
 
                 // Actualizar badges superiores
+                const badgeInvierno = document.getElementById('horario-invierno-est-badge');
+                if (badgeInvierno) {
+                    badgeInvierno.classList.toggle('d-none', !esHorarioInvierno);
+                }
+
                 document.getElementById('periodo-actual-badge').innerHTML =
                     `<i class="fa-solid fa-duotone fa-layer-group me-1"></i>PERIODO ACTUAL: ${res.periodo_actual}`;
                 document.getElementById('fecha-actual-badge').innerHTML =
                     `<i class="fa-duotone fa-calendar-day me-1"></i>${moment(fechaHoy).format('dddd DD/MM/YYYY').toUpperCase()}`;
 
-                // Agrupación por días (Lunes a Sábado)
                 let horarioAgrupado = {
                     1: [],
                     2: [],
@@ -58,21 +77,18 @@
                     const horarios = lista.asignatura?.horarios_asignaturas || [];
 
                     horarios.forEach(horario => {
-                        let numDia = horario.pivot ? horario.pivot.dia_semana : null;
+                        const numDia = horario.pivot ? horario.pivot.dia_semana : null;
                         if (numDia && horarioAgrupado[numDia]) {
-                            // Fecha exacta correspondiente al día de la semana
-                            let fechaDelDia = moment(inicioSemana).add(numDia - 1, 'days')
+                            const fechaDelDia = moment(inicioSemana).add(numDia - 1, 'days')
                                 .format('YYYY-MM-DD');
 
-                            // Buscamos si hubo asistencia registrada para esta materia en este horario y fecha
-                            let asistenciaClase = (lista.estudiantes_asistencias || [])
+                            const asistenciaClase = (lista.estudiantes_asistencias || [])
                                 .find(a =>
                                     a.id_horario_asignatura == horario
                                     .id_horario_asignatura &&
                                     a.fecha === fechaDelDia
                                 );
 
-                            // Si existe la asistencia de la clase, extraemos el detalle de este estudiante
                             let detalleAsistencia = null;
                             if (asistenciaClase && asistenciaClase
                                 .detalles_estudiantes_asistencias) {
@@ -87,32 +103,37 @@
                                 horario: horario,
                                 asistenciaClase: asistenciaClase,
                                 detalleAsistencia: detalleAsistencia,
-                                fechaDelDia: fechaDelDia
+                                fechaDelDia: fechaDelDia,
+                                horas: getHorasEfectivas(horario, asistenciaClase)
                             });
                         }
                     });
                 });
 
-                // Ordenar de forma cronológica por hora de inicio
+                // Ordenar cronológicamente por hora de inicio efectiva
                 Object.keys(horarioAgrupado).forEach(dia => {
-                    horarioAgrupado[dia].sort((a, b) => a.horario.hora_inicio.localeCompare(b
-                        .horario.hora_inicio));
+                    horarioAgrupado[dia].sort((a, b) =>
+                        (a.horas.inicioRaw || '').localeCompare(b.horas.inicioRaw || '')
+                    );
                 });
 
-                // Determinar día activo (si es domingo se posiciona en lunes)
-                let hoyIdx = moment().isoWeekday();
-                let diaActivo = (hoyIdx >= 1 && hoyIdx <= 6) ? hoyIdx : 1;
+                const hoyIdx = moment().isoWeekday();
+                const diaActivo = (hoyIdx >= 1 && hoyIdx <= 6) ? hoyIdx : 1;
+                const msgSinClases = idEstudiante ?
+                    'No tiene clases asignadas este día.' :
+                    'No tienes clases asignadas este día.';
+                const colAsistenciaTitulo = idEstudiante ? 'Asistencia' : 'Mi Asistencia';
 
                 let tabsHtml = '';
                 let contentHtml = '';
 
                 Object.entries(diasMapa).forEach(([numDia, nombreDia]) => {
-                    let esActivo = (numDia == diaActivo) ? 'active' : '';
-                    let showActivo = (numDia == diaActivo) ? 'show active' : '';
-                    let badgeHoy = (numDia == diaActivo) ?
-                        ' <i class="fa-solid fa-circle text-success fs-8 ms-1"></i>' : '';
+                    const esActivo = (numDia == diaActivo) ? 'active' : '';
+                    const showActivo = (numDia == diaActivo) ? 'show active' : '';
+                    const badgeHoy = (numDia == diaActivo) ?
+                        ' <i class="fa-solid fa-circle text-success fs-8 ms-1"></i>' :
+                        '';
 
-                    // 1. Renderizar Nav Item
                     tabsHtml += `
                     <li class="nav-item" role="presentation">
                         <button class="nav-link ${esActivo} fw-bold" id="tab-est-dia-${numDia}" data-bs-toggle="tab" data-bs-target="#pane-est-dia-${numDia}" type="button" role="tab">
@@ -120,34 +141,31 @@
                         </button>
                     </li>`;
 
-                    // 2. Construir Filas de la Tabla
                     let filasHtml = '';
                     if (horarioAgrupado[numDia].length === 0) {
                         filasHtml = `
                         <tr>
                             <td colspan="6" class="text-center align-middle py-4 text-muted">
                                 <i class="fa-duotone fa-mug-hot fa-2x mb-2 text-secondary"></i>
-                                <div class="mt-1">No tienes clases asignadas este día.</div>
+                                <div class="mt-1">${msgSinClases}</div>
                             </td>
                         </tr>`;
                     } else {
                         horarioAgrupado[numDia].forEach((item, index) => {
-                            let horaInicio = moment(item.horario.hora_inicio, 'HH:mm:ss')
+                            const horaInicio = moment(item.horas.inicioRaw, 'HH:mm:ss')
                                 .format('HH:mm');
-                            let horaFin = moment(item.horario.hora_fin, 'HH:mm:ss').format(
+                            const horaFin = moment(item.horas.finRaw, 'HH:mm:ss').format(
                                 'HH:mm');
-                            let dateStr = moment(item.fechaDelDia).format('DD/MM');
-                            let rowClass = (numDia == diaActivo) ? 'table-primary' : '';
+                            const dateStr = moment(item.fechaDelDia).format('DD/MM');
+                            const rowClass = (numDia == diaActivo) ? 'table-primary' : '';
 
-                            // Información de Docente y Aula
-                            let nombreDocente = item.lista.docente?.persona ?
+                            const nombreDocente = item.lista.docente?.persona ?
                                 `${item.lista.docente.persona.nombres_apellidos}` :
                                 '<span class="text-muted">Docente no asignado</span>';
-                            let aula = item.lista.asignatura?.aula?.aula ?
+                            const aula = item.lista.asignatura?.aula?.aula ?
                                 `<span class="badge bg-light text-dark border ms-1"><i class="fa-duotone fa-door-open me-1"></i>${item.lista.asignatura.aula.aula}</span>` :
                                 '';
 
-                            // Renderizado de Estado de Asistencia
                             let estadoAsistenciaHtml = '';
                             if (!item.asistenciaClase) {
                                 estadoAsistenciaHtml =
@@ -156,8 +174,8 @@
                                 estadoAsistenciaHtml =
                                     `<span class="badge bg-light text-dark border px-2 py-1">No evaluado</span>`;
                             } else {
-                                let tipo = item.detalleAsistencia.tipo;
-                                let tiempoAtraso = item.detalleAsistencia.tiempo_atraso;
+                                const tipo = item.detalleAsistencia.tipo;
+                                const tiempoAtraso = item.detalleAsistencia.tiempo_atraso;
 
                                 switch (tipo) {
                                     case 'PRESENTE':
@@ -167,7 +185,7 @@
                                             </span>`;
                                         break;
                                     case 'ATRASO':
-                                        let txtMin = tiempoAtraso ?
+                                        const txtMin = tiempoAtraso ?
                                             `(${tiempoAtraso} min)` : '';
                                         estadoAsistenciaHtml =
                                             `<span class="badge bg-warning text-dark">
@@ -236,19 +254,18 @@
                         });
                     }
 
-                    // 3. Renderizar Contenedor de la Tabla
                     contentHtml += `
                     <div class="tab-pane fade ${showActivo}" id="pane-est-dia-${numDia}" role="tabpanel" tabindex="0">
                         <div class="table-responsive">
                             <table class="table table-hover table-bordered table-striped w-100 mb-0">
-                                <thead class="table-light">
+                                <thead>
                                     <tr>
                                         <th class="text-center" style="width: 5%;">#</th>
                                         <th>Periodo</th>
                                         <th class="text-center">Horario</th>
                                         <th>Asignatura</th>
                                         <th>Docente</th>
-                                        <th class="text-center">Mi Asistencia</th>
+                                        <th class="text-center">${colAsistenciaTitulo}</th>
                                     </tr>
                                 </thead>
                                 <tbody>${filasHtml}</tbody>

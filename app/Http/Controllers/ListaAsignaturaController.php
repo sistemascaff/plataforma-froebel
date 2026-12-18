@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Colegio;
 use App\Models\Coordinacion;
 use App\Models\Curso;
 use App\Models\Docente;
@@ -585,7 +586,9 @@ class ListaAsignaturaController extends Controller
         $inicio_semana = $now->copy()->startOfWeek()->format('Y-m-d');
         $fin_semana = $now->copy()->endOfWeek()->format('Y-m-d');
 
-        $listas = (new ListaAsignatura())->get_horario_semanal_docente($id_docente, $fecha_hoy, $inicio_semana, $fin_semana);
+        $es_horario_invierno = (bool) Colegio::where('id_colegio', 1)->value('horario_invierno');
+
+        $listas = (new ListaAsignatura())->get_horario_semanal_docente($id_docente, $fecha_hoy, $inicio_semana, $fin_semana, $es_horario_invierno);
 
         // Obtenemos el nombre del periodo si hay listas, de lo contrario mostramos un fallback
         $periodo_actual = $listas->first()?->periodo?->periodo ?? 'SIN PERIODO ACTIVO';
@@ -595,6 +598,7 @@ class ListaAsignaturaController extends Controller
             'fecha_hoy'           => $fecha_hoy,
             'fecha_inicio_semana' => $inicio_semana,
             'periodo_actual'      => $periodo_actual,
+            'es_horario_invierno' => $es_horario_invierno,
             'data'                => $listas
         ]);
     }
@@ -623,7 +627,9 @@ class ListaAsignaturaController extends Controller
         $inicio_semana = $now->copy()->startOfWeek()->format('Y-m-d');
         $fin_semana = $now->copy()->endOfWeek()->format('Y-m-d');
 
-        $listas = (new ListaAsignatura())->get_horario_semanal_estudiante($id_estudiante, $fecha_hoy, $inicio_semana, $fin_semana);
+        $es_horario_invierno = (bool) Colegio::where('id_colegio', 1)->value('horario_invierno');
+
+        $listas = (new ListaAsignatura())->get_horario_semanal_estudiante($id_estudiante, $fecha_hoy, $inicio_semana, $fin_semana, $es_horario_invierno);
 
         // Obtenemos el periodo actual evaluando que $fecha_hoy esté entre fecha_inicio y fecha_fin
         $periodo_actual = $listas->first()?->periodo?->periodo
@@ -639,6 +645,7 @@ class ListaAsignaturaController extends Controller
             'fecha_inicio_semana' => $inicio_semana,
             'fin_semana'          => $fin_semana,
             'periodo_actual'      => $periodo_actual,
+            'es_horario_invierno' => $es_horario_invierno,
             'data'                => $listas
         ]);
     }
@@ -1068,14 +1075,20 @@ class ListaAsignaturaController extends Controller
             $nombreDia   = $diasNombres[$numDia];
             $diaCorto    = $diasCortos[$numDia];
             $diaNumero   = $carbonFecha->format('d');
+            $esHorarioInvierno   = (bool) $asistencia->es_horario_invierno;
+            $horario             = $asistencia->horario_asignatura;
+            $denominacionHorario = $horario?->denominacion ?? '';
 
-            $denominacionHorario = $asistencia->horario_asignatura?->denominacion ?? '';
-            $horaInicio = $asistencia->horario_asignatura
-                ? substr($asistencia->horario_asignatura->hora_inicio, 0, 5)
-                : '';
-            $horaFin = $asistencia->horario_asignatura
-                ? substr($asistencia->horario_asignatura->hora_fin, 0, 5)
-                : '';
+            $horaInicioRaw = ($esHorarioInvierno && !empty($horario?->hora_inicio_invierno))
+                ? $horario->hora_inicio_invierno
+                : $horario?->hora_inicio;
+
+            $horaFinRaw = ($esHorarioInvierno && !empty($horario?->hora_fin_invierno))
+                ? $horario->hora_fin_invierno
+                : $horario?->hora_fin;
+
+            $horaInicio = $horaInicioRaw ? substr($horaInicioRaw, 0, 5) : '';
+            $horaFin    = $horaFinRaw ? substr($horaFinRaw, 0, 5) : '';
 
             $listaOrigen        = $mapaListas->get($asistencia->id_lista_asignatura);
             $materiaAbreviatura = $listaOrigen?->asignatura?->materia?->abreviatura ?? '';
@@ -1111,6 +1124,8 @@ class ListaAsignaturaController extends Controller
                 'denominacion_horario'     => $denominacionHorario,
                 'hora_inicio'              => $horaInicio,
                 'hora_fin'                 => $horaFin,
+                'es_horario_invierno'      => $esHorarioInvierno,
+                'es_horario_no_regular'    => (bool) $asistencia->es_horario_no_regular,
                 'es_multiple_en_fecha'     => ($conteoPorFecha[$asistencia->fecha] ?? 1) > 1,
                 'justificacion_otros'      => $asistencia->justificacion_otros,
             ];

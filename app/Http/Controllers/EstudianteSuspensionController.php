@@ -131,8 +131,26 @@ class EstudianteSuspensionController extends Controller
             // 2. Efecto Retroactivo: Buscar asistencias maestras que caigan dentro de la suspensión
             $asistenciasAfectadas = DB::table('estudiantes_asistencias')
                 ->join('horarios_asignaturas', 'estudiantes_asistencias.id_horario_asignatura', '=', 'horarios_asignaturas.id_horario_asignatura')
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_inicio) <= ?", [$suspension->fecha_fin])
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_fin) >= ?", [$suspension->fecha_inicio])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_inicio_invierno
+                            ELSE horarios_asignaturas.hora_inicio
+                        END
+                    ) <= ?
+                ", [$suspension->fecha_fin])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_fin_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_fin_invierno
+                            ELSE horarios_asignaturas.hora_fin
+                        END
+                    ) >= ?
+                ", [$suspension->fecha_inicio])
                 ->pluck('estudiantes_asistencias.id_estudiante_asistencia');
 
             // 3. Sobreescribir automáticamente los detalles de asistencia del estudiante
@@ -230,8 +248,26 @@ class EstudianteSuspensionController extends Controller
             // 4. Efecto Retroactivo Normal: Buscar asistencias maestras dentro del NUEVO rango
             $asistenciasAfectadas = DB::table('estudiantes_asistencias')
                 ->join('horarios_asignaturas', 'estudiantes_asistencias.id_horario_asignatura', '=', 'horarios_asignaturas.id_horario_asignatura')
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_inicio) <= ?", [$suspension->fecha_fin])
-                ->whereRaw("TIMESTAMP(estudiantes_asistencias.fecha, horarios_asignaturas.hora_fin) >= ?", [$suspension->fecha_inicio])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_inicio_invierno
+                            ELSE horarios_asignaturas.hora_inicio
+                        END
+                    ) <= ?
+                ", [$suspension->fecha_fin])
+                ->whereRaw("
+                    TIMESTAMP(
+                        estudiantes_asistencias.fecha,
+                        CASE
+                            WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_fin_invierno IS NOT NULL
+                            THEN horarios_asignaturas.hora_fin_invierno
+                            ELSE horarios_asignaturas.hora_fin
+                        END
+                    ) >= ?
+                ", [$suspension->fecha_inicio])
                 ->pluck('estudiantes_asistencias.id_estudiante_asistencia');
 
             // 5. Aplicar la Suspensión a las asistencias afectadas del estudiante

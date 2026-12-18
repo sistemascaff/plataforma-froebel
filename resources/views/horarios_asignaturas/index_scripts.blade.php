@@ -36,6 +36,18 @@
                     }
                 },
                 {
+                    data: "hora_inicio_invierno",
+                    render: function(data, type, row) {
+                        return data.substring(0, 5);
+                    }
+                },
+                {
+                    data: "hora_fin_invierno",
+                    render: function(data, type, row) {
+                        return data.substring(0, 5);
+                    }
+                },
+                {
                     data: "nivel.nivel",
                 },
                 {
@@ -150,6 +162,8 @@
             $('#form-crear-o-editar input[name="denominacion"]').val('');
             $('#form-crear-o-editar input[name="hora_inicio"]').val('');
             $('#form-crear-o-editar input[name="hora_fin"]').val('');
+            $('#form-crear-o-editar input[name="hora_inicio_invierno"]').val('');
+            $('#form-crear-o-editar input[name="hora_fin_invierno"]').val('');
             $('#form-crear-o-editar select[name="id_nivel"]').val('');
             $('#form-crear-o-editar select[name="id_gestion"]').val('');
 
@@ -169,6 +183,8 @@
                 //retornar en formato HH:mm
                 $('#form-crear-o-editar input[name="hora_inicio"]').val(horario_asignatura.data.hora_inicio.substring(0, 5));
                 $('#form-crear-o-editar input[name="hora_fin"]').val(horario_asignatura.data.hora_fin.substring(0, 5));
+                $('#form-crear-o-editar input[name="hora_inicio_invierno"]').val(horario_asignatura.data.hora_inicio_invierno.substring(0, 5));
+                $('#form-crear-o-editar input[name="hora_fin_invierno"]').val(horario_asignatura.data.hora_fin_invierno.substring(0, 5));
                 $('#form-crear-o-editar select[name="id_nivel"]').val(horario_asignatura.data.id_nivel);
                 $('#form-crear-o-editar select[name="id_gestion"]').val(horario_asignatura.data.id_gestion);
                 
@@ -190,6 +206,8 @@
                 //retornar en formato HH:mm
                 $('#form-crear-o-editar input[name="hora_inicio"]').val(horario_asignatura.data.hora_inicio.substring(0, 5));
                 $('#form-crear-o-editar input[name="hora_fin"]').val(horario_asignatura.data.hora_fin.substring(0, 5));
+                $('#form-crear-o-editar input[name="hora_inicio_invierno"]').val(horario_asignatura.data.hora_inicio_invierno.substring(0, 5));
+                $('#form-crear-o-editar input[name="hora_fin_invierno"]').val(horario_asignatura.data.hora_fin_invierno.substring(0, 5));
                 $('#form-crear-o-editar select[name="id_nivel"]').val(horario_asignatura.data.id_nivel);
                 $('#form-crear-o-editar select[name="id_gestion"]').val(horario_asignatura.data.id_gestion);
                 

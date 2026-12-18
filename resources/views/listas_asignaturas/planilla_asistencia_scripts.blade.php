@@ -100,6 +100,20 @@
                     `${escaparHtml(columna.denominacion_horario)}${rangoHoras}` :
                     'N/A';
 
+                let badgesHorarioHtml = '';
+                if (columna.es_horario_invierno) {
+                    badgesHorarioHtml += `
+                        <span class="badge bg-info text-dark ms-1">
+                            <i class="fa-solid fa-duotone fa-snowflake me-1"></i>Invierno
+                        </span>`;
+                }
+                if (columna.es_horario_no_regular) {
+                    badgesHorarioHtml += `
+                        <span class="badge bg-warning text-dark ms-1">
+                            <i class="fa-solid fa-duotone fa-clock me-1"></i>No regular
+                        </span>`;
+                }
+
                 // Construcción de subdatos condicionales según el tipo de asistencia
                 let subdatosHtml = '';
 
@@ -226,7 +240,7 @@
                                 </div>
                                 <div class="col-12 mt-2">
                                     <span class="text-muted small fw-bold d-block">PERIODO / HORARIO:</span>
-                                    <span class="fw-semibold">${periodoHorario}</span>
+                                    <span class="fw-semibold">${periodoHorario}</span>${badgesHorarioHtml}
                                 </div>
                                 ${bloqueAsignatura}
                             </div>
@@ -613,6 +627,16 @@
                             vertical: 'middle',
                             textRotation: 90
                         };
+
+                        if (col.es_horario_invierno || col.es_horario_no_regular) {
+                            const rangoTxt = col.hora_inicio && col.hora_fin
+                                ? `${col.hora_inicio} - ${col.hora_fin}`
+                                : (col.hora_inicio || '');
+                            const etiquetas = [];
+                            if (col.es_horario_invierno) etiquetas.push('Horario de Invierno');
+                            if (col.es_horario_no_regular) etiquetas.push('Horario No Regular');
+                            cDia.note = `${col.fecha_completa} (${rangoTxt})\n${etiquetas.join(' | ')}`;
+                        }
 
                         const cFecha = sheet.getCell(filaFecha, colActual);
                         cFecha.value = col.dia_numero;

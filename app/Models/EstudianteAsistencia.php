@@ -73,7 +73,7 @@ class EstudianteAsistencia extends Model
                 'lista_asignatura.docente.persona:id_persona,id_colegio,apellido_paterno,apellido_materno,nombres,tipo_perfil',
                 'lista_asignatura.periodo:id_periodo,id_gestion,periodo,posicion_ordinal,estado',
                 'lista_asignatura.periodo.gestion:id_gestion,anio,estado',
-                'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,estado',
+                'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,hora_inicio_invierno,hora_fin_invierno,estado',
 
                 'creado:id_usuario,correo',
                 'modificado:id_usuario,correo',
@@ -107,7 +107,7 @@ class EstudianteAsistencia extends Model
                 }
             ])
             ->orderBy('estudiantes_asistencias.fecha', 'DESC')
-            ->orderBy('horarios_asignaturas.hora_inicio', 'DESC')
+            ->orderByRaw('CASE WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL THEN horarios_asignaturas.hora_inicio_invierno ELSE horarios_asignaturas.hora_inicio END DESC')
             ->get();
     }
 
@@ -124,7 +124,7 @@ class EstudianteAsistencia extends Model
                 'lista_asignatura.docente.persona:id_persona,id_colegio,apellido_paterno,apellido_materno,nombres,tipo_perfil',
                 'lista_asignatura.periodo:id_periodo,id_gestion,periodo,posicion_ordinal,estado',
                 'lista_asignatura.periodo.gestion:id_gestion,anio,estado',
-                'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,estado',
+                'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,hora_inicio_invierno,hora_fin_invierno,estado',
 
                 'creado:id_usuario,correo',
                 'modificado:id_usuario,correo',
@@ -191,8 +191,25 @@ class EstudianteAsistencia extends Model
                 $filtros['periodo'] ?? null,
                 fn($q, $valor) => $q->where('listas_asignaturas.id_periodo', $valor)
             )
+            ->when(
+                isset($filtros['es_horario_no_regular']),
+                function ($q) use ($filtros) {
+                    if ($filtros['es_horario_no_regular'] === 1) {
+                        $q->where('estudiantes_asistencias.es_horario_no_regular', 1);
+                    } else {
+                        $q->where(function ($sub) {
+                            $sub->whereNull('estudiantes_asistencias.es_horario_no_regular')
+                                ->orWhere('estudiantes_asistencias.es_horario_no_regular', 0);
+                        });
+                    }
+                }
+            )
+            ->when(
+                isset($filtros['es_horario_invierno']),
+                fn($q) => $q->where('estudiantes_asistencias.es_horario_invierno', $filtros['es_horario_invierno'])
+            )
             ->orderBy('estudiantes_asistencias.fecha', 'DESC')
-            ->orderBy('horarios_asignaturas.hora_inicio', 'DESC')
+            ->orderByRaw('CASE WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL THEN horarios_asignaturas.hora_inicio_invierno ELSE horarios_asignaturas.hora_inicio END DESC')
             ->get();
     }
 
@@ -223,6 +240,8 @@ class EstudianteAsistencia extends Model
             'lista_asignatura.periodo:id_periodo,id_gestion,periodo,posicion_ordinal,estado',
             'lista_asignatura.periodo.gestion:id_gestion,anio,estado',
 
+            'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,hora_inicio_invierno,hora_fin_invierno,estado',
+            
             'creado:id_usuario,correo',
             'modificado:id_usuario,correo',
             'eliminado:id_usuario,correo'

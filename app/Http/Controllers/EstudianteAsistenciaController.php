@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asignatura;
+use App\Models\Colegio;
 use App\Models\Coordinacion;
 use App\Models\Curso;
 use App\Models\DetalleEstudianteAsistencia;
@@ -169,6 +170,8 @@ class EstudianteAsistenciaController extends Controller
                     'horarios_asignaturas.denominacion',
                     'horarios_asignaturas.hora_inicio',
                     'horarios_asignaturas.hora_fin',
+                    'horarios_asignaturas.hora_inicio_invierno',
+                    'horarios_asignaturas.hora_fin_invierno',
                     'horarios_asignaturas.estado'
                 )
                     ->where('horarios_asignaturas.id_gestion', $id_gestion)
@@ -178,6 +181,7 @@ class EstudianteAsistenciaController extends Controller
         ])->findOrFail($lista_asignatura->id_asignatura);
 
         $horarios = $a->horarios_asignaturas;
+        $es_horario_invierno = (bool) Colegio::where('id_colegio', 1)->value('horario_invierno');
 
         // 4. Obtener licencias y suspensiones vigentes (ya con la nómina sincronizada)
         $estudiantes_licencias = [];
@@ -216,6 +220,7 @@ class EstudianteAsistenciaController extends Controller
             'estudiantes_licencias' => $estudiantes_licencias,
             'estudiantes_suspensiones' => $estudiantes_suspensiones,
             'horarios' => $horarios,
+            'es_horario_invierno' => $es_horario_invierno,
             'cambios' => $cambios,
         ]);
     }
@@ -243,6 +248,8 @@ class EstudianteAsistenciaController extends Controller
                     'horarios_asignaturas.denominacion',
                     'horarios_asignaturas.hora_inicio',
                     'horarios_asignaturas.hora_fin',
+                    'horarios_asignaturas.hora_inicio_invierno',
+                    'horarios_asignaturas.hora_fin_invierno',
                     'horarios_asignaturas.estado'
                 )
                     ->where('horarios_asignaturas.id_gestion', $id_gestion)
@@ -293,6 +300,7 @@ class EstudianteAsistenciaController extends Controller
             'estudiantes_licencias' => $estudiantes_licencias,
             'estudiantes_suspensiones' => $estudiantes_suspensiones,
             'horarios' => $horarios,
+            'es_horario_invierno' => (bool) $asistencia->es_horario_invierno,
         ]);
     }
 
@@ -375,6 +383,12 @@ class EstudianteAsistenciaController extends Controller
         if ($request->filled('id_periodo')) {
             $filtros['periodo'] = $request->id_periodo;
         }
+        if ($request->filled('es_horario_no_regular')) {
+            $filtros['es_horario_no_regular'] = (int) $request->es_horario_no_regular;
+        }
+        if ($request->filled('es_horario_invierno')) {
+            $filtros['es_horario_invierno'] = (int) $request->es_horario_invierno;
+        }
 
         // Si el usuario tiene un perfil que requiere filtrado automático, aplicamos esos filtros
         if ($tipo_perfil === 'DIRECTOR DE NIVEL') {
@@ -449,6 +463,12 @@ class EstudianteAsistenciaController extends Controller
         }
         if ($request->filled('id_curso')) {
             $filtros['id_curso'] = $request->id_curso;
+        }
+        if ($request->filled('es_horario_no_regular')) {
+            $filtros['es_horario_no_regular'] = (int) $request->es_horario_no_regular;
+        }
+        if ($request->filled('es_horario_invierno')) {
+            $filtros['es_horario_invierno'] = (int) $request->es_horario_invierno;
         }
 
         // Filtros inmutables (Según el perfil del usuario)
@@ -605,8 +625,18 @@ class EstudianteAsistenciaController extends Controller
             $estudiantesValidos = $lista->estudiantes->pluck('id_estudiante')->toArray();
 
             // 3. Preparar cruce exacto de fechas con suspensiones y licencias (2 consultas en lote)
-            $inicioClase = Carbon::parse($request->fecha . ' ' . $horario->hora_inicio);
-            $finClase = Carbon::parse($request->fecha . ' ' . $horario->hora_fin);
+            $esHorarioInvierno = (bool) Colegio::where('id_colegio', 1)->value('horario_invierno');
+
+            $horaInicio = ($esHorarioInvierno && !empty($horario->hora_inicio_invierno))
+                ? $horario->hora_inicio_invierno
+                : $horario->hora_inicio;
+
+            $horaFin = ($esHorarioInvierno && !empty($horario->hora_fin_invierno))
+                ? $horario->hora_fin_invierno
+                : $horario->hora_fin;
+
+            $inicioClase = Carbon::parse($request->fecha . ' ' . $horaInicio);
+            $finClase = Carbon::parse($request->fecha . ' ' . $horaFin);
 
             $suspensionesActivas = EstudianteSuspension::whereIn('id_estudiante', $estudiantesValidos)
                 ->where('estado', 1)
@@ -627,6 +657,7 @@ class EstudianteAsistenciaController extends Controller
             $asistencia->id_lista_asignatura = $request->id_lista_asignatura;
             $asistencia->id_horario_asignatura = $request->id_horario;
             $asistencia->es_horario_no_regular = $esHorarioNoRegular ? 1 : null;
+            $asistencia->es_horario_invierno = $esHorarioInvierno ? 1 : 0;
             $asistencia->fecha = $request->fecha;
             $asistencia->justificacion_otros = $esModoOtros ? $request->justificacion_otros : null;
             $asistencia->creado_por = auth()->id();
@@ -843,8 +874,18 @@ class EstudianteAsistenciaController extends Controller
             $estudiantesValidos = $lista->estudiantes->pluck('id_estudiante')->toArray();
 
             // 3. Preparar cruce exacto de fechas con suspensiones y licencias (2 consultas en lote)
-            $inicioClase = Carbon::parse($request->fecha . ' ' . $horario->hora_inicio);
-            $finClase = Carbon::parse($request->fecha . ' ' . $horario->hora_fin);
+            $esHorarioInvierno = (bool) $asistencia->es_horario_invierno;
+
+            $horaInicio = ($esHorarioInvierno && !empty($horario->hora_inicio_invierno))
+                ? $horario->hora_inicio_invierno
+                : $horario->hora_inicio;
+
+            $horaFin = ($esHorarioInvierno && !empty($horario->hora_fin_invierno))
+                ? $horario->hora_fin_invierno
+                : $horario->hora_fin;
+
+            $inicioClase = Carbon::parse($request->fecha . ' ' . $horaInicio);
+            $finClase = Carbon::parse($request->fecha . ' ' . $horaFin);
 
             $suspensionesActivas = EstudianteSuspension::whereIn('id_estudiante', $estudiantesValidos)
                 ->where('estado', 1)

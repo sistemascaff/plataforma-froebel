@@ -65,7 +65,9 @@ class HorarioAsignaturaController extends Controller
         $horario_asignatura = new HorarioAsignatura();
         $horario_asignatura->denominacion = $request->denominacion;
         $horario_asignatura->hora_inicio = $request->hora_inicio;
+        $horario_asignatura->hora_inicio_invierno = $request->hora_inicio_invierno;
         $horario_asignatura->hora_fin = $request->hora_fin;
+        $horario_asignatura->hora_fin_invierno = $request->hora_fin_invierno;
         $horario_asignatura->id_gestion = $request->id_gestion;
         $horario_asignatura->id_nivel = $request->id_nivel;
         $horario_asignatura->creado_por = auth()->id();
@@ -85,7 +87,9 @@ class HorarioAsignaturaController extends Controller
         $horario_asignatura = (new HorarioAsignatura())->get_horario_asignatura($id_horario_asignatura);
         $horario_asignatura->denominacion = $request->denominacion;
         $horario_asignatura->hora_inicio = $request->hora_inicio;
+        $horario_asignatura->hora_inicio_invierno = $request->hora_inicio_invierno;
         $horario_asignatura->hora_fin = $request->hora_fin;
+        $horario_asignatura->hora_fin_invierno = $request->hora_fin_invierno;
         $horario_asignatura->id_gestion = $request->id_gestion;
         $horario_asignatura->id_nivel = $request->id_nivel;
         $horario_asignatura->modificado_por = auth()->id();

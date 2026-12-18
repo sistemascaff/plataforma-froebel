@@ -223,6 +223,8 @@ class Estudiante extends Model
                     'estudiantes_asistencias.id_lista_asignatura',
                     'estudiantes_asistencias.id_horario_asignatura',
                     'estudiantes_asistencias.fecha',
+                    'estudiantes_asistencias.es_horario_no_regular',
+                    'estudiantes_asistencias.es_horario_invierno',
                     'estudiantes_asistencias.estado'
                 )
                     // Hacemos join con horarios para poder ordenar por su hora_inicio

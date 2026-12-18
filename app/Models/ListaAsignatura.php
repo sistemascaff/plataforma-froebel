@@ -177,7 +177,14 @@ class ListaAsignatura extends Model
 
             // Carga de la relación con los conteos desglosados
             'estudiantes_asistencias' => function ($query) {
-                $query->with('horario_asignatura:id_horario_asignatura,id_nivel,id_gestion,denominacion,hora_inicio,hora_fin,estado')
+                $query->select('estudiantes_asistencias.*')
+                    ->join(
+                        'horarios_asignaturas',
+                        'estudiantes_asistencias.id_horario_asignatura',
+                        '=',
+                        'horarios_asignaturas.id_horario_asignatura'
+                    )
+                    ->with('horario_asignatura:id_horario_asignatura,id_nivel,id_gestion,denominacion,hora_inicio,hora_fin,hora_inicio_invierno,hora_fin_invierno,estado')
                     ->withCount([
                         // 1. Total de estudiantes registrados (sin filtros)
                         'detalles_estudiantes_asistencias',
@@ -205,7 +212,8 @@ class ListaAsignatura extends Model
                             $q->where('tipo', 'SUSPENDIDO');
                         },
                     ])
-                    ->orderBy('fecha', 'DESC'); // Ordenar del más reciente al más antiguo
+                    ->orderBy('fecha', 'DESC') // Ordenar del más reciente al más antiguo
+                    ->orderByRaw('CASE WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL THEN horarios_asignaturas.hora_inicio_invierno ELSE horarios_asignaturas.hora_inicio END DESC');
             },
 
             'creado:id_usuario,correo',
@@ -219,8 +227,13 @@ class ListaAsignatura extends Model
      * y verifica si ya se tomó asistencia en la semana actual, 
      * asegurando que la fecha pertenezca al periodo en curso.
      */
-    public function get_horario_semanal_docente(int $id_docente, string $fecha_hoy, string $inicio_semana, string $fin_semana)
-    {
+    public function get_horario_semanal_docente(
+        int $id_docente,
+        string $fecha_hoy,
+        string $inicio_semana,
+        string $fin_semana,
+        bool $es_horario_invierno = false
+    ) {
         $ids_gestion = Periodo::where('estado', 1)
             ->whereDate('fecha_inicio', '<=', $fecha_hoy)
             ->whereDate('fecha_fin', '>=', $fecha_hoy)
@@ -242,15 +255,16 @@ class ListaAsignatura extends Model
             ->where('estado', 1)
             ->with([
                 'asignatura:id_asignatura,asignatura,tipo_bloque,estado',
-                'asignatura.horarios_asignaturas' => function ($q) use ($ids_gestion) {
+                'asignatura.horarios_asignaturas' => function ($q) use ($ids_gestion, $es_horario_invierno) {
                     $q->where('horarios_asignaturas.estado', 1)
                         ->whereIn('horarios_asignaturas.id_gestion', $ids_gestion)
-                        ->orderBy('horarios_asignaturas.hora_inicio', 'ASC');
+                        ->orderByRaw($es_horario_invierno
+                            ? 'COALESCE(horarios_asignaturas.hora_inicio_invierno, horarios_asignaturas.hora_inicio) ASC'
+                            : 'horarios_asignaturas.hora_inicio ASC');
                 },
                 'estudiantes_asistencias' => function ($q) use ($inicio_semana, $fin_semana) {
-                    // Traemos TODAS las asistencias de la semana actual
                     $q->whereBetween('fecha', [$inicio_semana, $fin_semana])
-                        ->select('id_estudiante_asistencia', 'id_lista_asignatura', 'id_horario_asignatura', 'fecha');
+                        ->select('id_estudiante_asistencia', 'id_lista_asignatura', 'id_horario_asignatura', 'fecha', 'es_horario_invierno');
                 },
                 'periodo:id_periodo,id_gestion,periodo,estado'
             ])
@@ -262,8 +276,13 @@ class ListaAsignatura extends Model
      * y el estado de su asistencia personal en la semana actual,
      * asegurando que la fecha pertenezca al periodo en curso.
      */
-    public function get_horario_semanal_estudiante(int $id_estudiante, string $fecha_hoy, string $inicio_semana, string $fin_semana)
-    {
+    public function get_horario_semanal_estudiante(
+        int $id_estudiante,
+        string $fecha_hoy,
+        string $inicio_semana,
+        string $fin_semana,
+        bool $es_horario_invierno = false
+    ) {
         $ids_gestion = Periodo::where('estado', 1)
             ->whereDate('fecha_inicio', '<=', $fecha_hoy)
             ->whereDate('fecha_fin', '>=', $fecha_hoy)
@@ -288,17 +307,18 @@ class ListaAsignatura extends Model
             ->with([
                 'asignatura:id_asignatura,id_aula,asignatura,tipo_bloque,estado',
                 'asignatura.aula:id_aula,aula',
-                'asignatura.horarios_asignaturas' => function ($q) use ($ids_gestion) {
+                'asignatura.horarios_asignaturas' => function ($q) use ($ids_gestion, $es_horario_invierno) {
                     $q->where('horarios_asignaturas.estado', 1)
                         ->whereIn('horarios_asignaturas.id_gestion', $ids_gestion)
-                        ->orderBy('horarios_asignaturas.hora_inicio', 'ASC');
+                        ->orderByRaw($es_horario_invierno
+                            ? 'COALESCE(horarios_asignaturas.hora_inicio_invierno, horarios_asignaturas.hora_inicio) ASC'
+                            : 'horarios_asignaturas.hora_inicio ASC');
                 },
                 'docente:id_docente,id_persona,estado',
                 'docente.persona:id_persona,apellido_paterno,apellido_materno,nombres',
                 'estudiantes_asistencias' => function ($q) use ($inicio_semana, $fin_semana, $id_estudiante) {
-                    // Traemos las asistencias de la semana actual junto con el estado del estudiante
                     $q->whereBetween('fecha', [$inicio_semana, $fin_semana])
-                        ->select('id_estudiante_asistencia', 'id_lista_asignatura', 'id_horario_asignatura', 'fecha')
+                        ->select('id_estudiante_asistencia', 'id_lista_asignatura', 'id_horario_asignatura', 'fecha', 'es_horario_invierno')
                         ->with([
                             'detalles_estudiantes_asistencias' => function ($qDetalle) use ($id_estudiante) {
                                 $qDetalle->where('id_estudiante', $id_estudiante)
@@ -393,13 +413,13 @@ class ListaAsignatura extends Model
                 $q->whereMonth('estudiantes_asistencias.fecha', $mes);
             })
             ->with([
-                'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,estado',
+                'horario_asignatura:id_horario_asignatura,denominacion,hora_inicio,hora_fin,hora_inicio_invierno,hora_fin_invierno,estado',
                 'detalles_estudiantes_asistencias:id_estudiante_asistencia,id_estudiante,tipo,tiempo_atraso,justificacion_permiso,id_estudiante_licencia,id_estudiante_suspension',
                 'detalles_estudiantes_asistencias.estudiante_licencia:id_estudiante_licencia,id_estudiante,tipo,justificacion,fecha_inicio,fecha_fin,evidencia,estado',
                 'detalles_estudiantes_asistencias.estudiante_suspension:id_estudiante_suspension,id_estudiante,motivo,fecha_inicio,fecha_fin,evidencia,estado',
             ])
             ->orderBy('estudiantes_asistencias.fecha', 'ASC')
-            ->orderBy('horarios_asignaturas.hora_inicio', 'ASC')
+            ->orderByRaw('CASE WHEN estudiantes_asistencias.es_horario_invierno = 1 AND horarios_asignaturas.hora_inicio_invierno IS NOT NULL THEN horarios_asignaturas.hora_inicio_invierno ELSE horarios_asignaturas.hora_inicio END ASC')
             ->orderBy('estudiantes_asistencias.id_estudiante_asistencia', 'ASC')
             ->get();
     }

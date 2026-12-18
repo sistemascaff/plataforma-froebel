@@ -53,9 +53,29 @@
                     <p class="mb-1 text-muted fw-bold"><i class="fa-duotone fa-clock me-1"></i>Horario:</p>
                     <p class="mb-0 fs-6">
                         @if ($estudiante_asistencia->horario_asignatura)
+                            @php
+                                $esInvierno = (bool) $estudiante_asistencia->es_horario_invierno;
+                                $horaInicio =
+                                    $esInvierno &&
+                                    !empty($estudiante_asistencia->horario_asignatura->hora_inicio_invierno)
+                                        ? $estudiante_asistencia->horario_asignatura->hora_inicio_invierno
+                                        : $estudiante_asistencia->horario_asignatura->hora_inicio;
+                                $horaFin =
+                                    $esInvierno && !empty($estudiante_asistencia->horario_asignatura->hora_fin_invierno)
+                                        ? $estudiante_asistencia->horario_asignatura->hora_fin_invierno
+                                        : $estudiante_asistencia->horario_asignatura->hora_fin;
+                            @endphp
                             {{ $estudiante_asistencia->horario_asignatura->denominacion }}
-                            ({{ date('H:i', strtotime($estudiante_asistencia->horario_asignatura->hora_inicio)) }} -
-                            {{ date('H:i', strtotime($estudiante_asistencia->horario_asignatura->hora_fin)) }})
+                            ({{ date('H:i', strtotime($horaInicio)) }} -
+                            {{ date('H:i', strtotime($horaFin)) }})
+                            @if ($esInvierno)
+                                <span class="badge bg-info text-dark ms-1">
+                                    <i class="fa-solid fa-duotone fa-snowflake me-1"></i>Invierno
+                                </span>
+                            @endif
+                            @if ($estudiante_asistencia->es_horario_no_regular)
+                                <span class="badge bg-warning text-dark ms-1">No regular</span>
+                            @endif
                         @else
                             <span class="text-muted">N/A</span>
                         @endif

@@ -80,7 +80,13 @@
                 <span class="badge bg-secondary ms-1">(O) Otros</span>
                 <span class="badge border text-muted ms-1">(/) Sin registro / No inscrito en fecha</span>
             </div>
-            <div>
+            <div class="d-flex flex-wrap gap-1">
+                <span class="badge bg-info text-dark px-2 py-1">
+                    <i class="fa-solid fa-duotone fa-snowflake me-1"></i> Columna Celeste = Horario de Invierno
+                </span>
+                <span class="badge bg-warning text-dark px-2 py-1">
+                    <i class="fa-solid fa-duotone fa-clock me-1"></i> Columna Ámbar = No Regular
+                </span>
                 <span class="badge bg-secondary px-2 py-1">
                     <i class="fa-solid fa-user-minus me-1"></i> Fila Gris = Estudiante Retirado de la Lista Actual
                 </span>
@@ -246,13 +252,43 @@
                                         $claseBordeMes =
                                             (in_array($loop->index, $indicesInicioMes) ? 'borde-mes-inicio ' : '') .
                                             (in_array($loop->index, $indicesFinMes) ? 'borde-mes-fin' : '');
+
+                                        $esInvierno = !empty($col['es_horario_invierno']);
+                                        $esNoRegular = !empty($col['es_horario_no_regular']);
+
+                                        $claseTipoHorario = $esNoRegular
+                                            ? 'th-horario-no-regular'
+                                            : ($esInvierno
+                                                ? 'th-horario-invierno'
+                                                : '');
+
+                                        $rangoHoraCol = !empty($col['hora_fin'])
+                                            ? "{$col['hora_inicio']} - {$col['hora_fin']}"
+                                            : $col['hora_inicio'];
+
+                                        $etiquetasCol = [];
+                                        if ($esInvierno) {
+                                            $etiquetasCol[] = 'Horario de Invierno';
+                                        }
+                                        if ($esNoRegular) {
+                                            $etiquetasCol[] = 'No regular';
+                                        }
+                                        $sufijoEtiquetas = !empty($etiquetasCol)
+                                            ? ' | [' . implode(' / ', $etiquetasCol) . ']'
+                                            : '';
+
                                         $tituloCol = $esCombinada
-                                            ? "Asignatura: {$col['asignatura_nombre']} | Fecha: {$col['fecha_completa']} | Hora: {$col['hora_inicio']}"
-                                            : "Fecha: {$col['fecha_completa']} | Hora: {$col['hora_inicio']}";
+                                            ? "Asignatura: {$col['asignatura_nombre']} | Fecha: {$col['fecha_completa']} | Hora: {$rangoHoraCol}{$sufijoEtiquetas}"
+                                            : "Fecha: {$col['fecha_completa']} | Hora: {$rangoHoraCol}{$sufijoEtiquetas}";
                                     @endphp
-                                    <th class="{{ $claseBordeMes }}" data-bs-toggle="tooltip" data-bs-placement="top"
-                                        title="{{ $tituloCol }}">
-                                        <div class="th-vertical">{{ $col['etiqueta_dia'] }}</div>
+                                    <th class="{{ $claseBordeMes }} {{ $claseTipoHorario }}" data-bs-toggle="tooltip"
+                                        data-bs-placement="top" title="{{ $tituloCol }}">
+                                        <div class="th-vertical">
+                                            {{ $col['etiqueta_dia'] }}
+                                            @if ($esInvierno)
+                                                <i class="fa-solid fa-snowflake text-info ms-1 d-print-none"></i>
+                                            @endif
+                                        </div>
                                     </th>
                                 @endforeach
                                 <th class="table-secondary" title="Presentes (.)" data-bs-toggle="tooltip"
@@ -303,9 +339,15 @@
                                         $claseBordeMes =
                                             (in_array($loop->index, $indicesInicioMes) ? 'borde-mes-inicio ' : '') .
                                             (in_array($loop->index, $indicesFinMes) ? 'borde-mes-fin' : '');
+                                        $claseTipoHorario = !empty($col['es_horario_no_regular'])
+                                            ? 'th-horario-no-regular'
+                                            : (!empty($col['es_horario_invierno']) ? 'th-horario-invierno' : '');
+                                        $rangoHoraCol = !empty($col['hora_fin'])
+                                            ? "{$col['hora_inicio']} - {$col['hora_fin']}"
+                                            : $col['hora_inicio'];
                                     @endphp
-                                    <th class="celda-asistencia {{ $claseBordeMes }}"
-                                        title="{{ $col['fecha_completa'] }} ({{ $col['denominacion_horario'] }}){{ $esCombinada ? ' - ' . $col['materia_nombre'] : '' }}"
+                                    <th class="celda-asistencia {{ $claseBordeMes }} {{ $claseTipoHorario }}"
+                                        title="{{ $col['fecha_completa'] }} ({{ $col['denominacion_horario'] }}: {{ $rangoHoraCol }}){{ !empty($col['es_horario_invierno']) ? ' [Invierno]' : '' }}{{ !empty($col['es_horario_no_regular']) ? ' [No regular]' : '' }}{{ $esCombinada ? ' - ' . $col['materia_nombre'] : '' }}"
                                         data-bs-toggle="tooltip" data-bs-placement="top">
                                         {{ $col['dia_numero'] }}
                                     </th>

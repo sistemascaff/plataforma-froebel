@@ -52,6 +52,13 @@
             }
         ];
 
+        const getHoraInicioEfectiva = (asistencia) => {
+            const h = asistencia?.horario_asignatura;
+            if (!h) return null;
+            const esInvierno = asistencia.es_horario_invierno == 1;
+            return (esInvierno && h.hora_inicio_invierno) ? h.hora_inicio_invierno : h.hora_inicio;
+        };
+
         const getEstadosActivos = () => $('.filter-estado:checked').map(function() {
             return $(this).val();
         }).get();
@@ -226,6 +233,8 @@
                     d.id_coordinacion = $('#id_coordinacion').val();
                     d.id_curso = $('#id_curso').val();
                     d.id_docente = $('#id_docente').val();
+                    d.es_horario_no_regular = $('#filter_es_horario_no_regular').val();
+                    d.es_horario_invierno = $('#filter_es_horario_invierno').val();
                 },
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -297,10 +306,9 @@
                     let fecha = row.estudiante_asistencia?.fecha ?
                         moment(row.estudiante_asistencia.fecha).format('DD/MM/YYYY') :
                         'S/F';
-                    let horario = row.estudiante_asistencia?.horario_asignatura
-                        ?.hora_inicio ?
-                        moment(row.estudiante_asistencia.horario_asignatura.hora_inicio,
-                            'HH:mm:ss').format('HH:mm') :
+                    const horaEfectiva = getHoraInicioEfectiva(row.estudiante_asistencia);
+                    let horario = horaEfectiva ?
+                        moment(horaEfectiva, 'HH:mm:ss').format('HH:mm') :
                         'S/H';
                     let estudiante = row.estudiante?.persona ?
                         row.estudiante.persona.apellidos_nombres :
@@ -528,28 +536,44 @@
                     render: data => data ? moment(data).format('DD/MM/YYYY') : ''
                 },
                 {
-                    data: "estudiante_asistencia.horario_asignatura.hora_inicio",
+                    data: "estudiante_asistencia",
                     className: "align-middle",
                     createdCell: function(td, cellData, rowData, row, col) {
-                        if (rowData.estudiante_asistencia.es_horario_no_regular === 1) {
+                        if (rowData.estudiante_asistencia?.es_horario_invierno == 1 || rowData
+                            .estudiante_asistencia?.es_horario_no_regular == 1) {
                             $(td).addClass('table-info');
                         }
                     },
                     render: function(data, type, row, meta) {
-                        if (!data) return '';
+                        const horaRaw = getHoraInicioEfectiva(data);
+                        if (!horaRaw) return '';
 
-                        const esHorarioNoRegular = row.estudiante_asistencia
-                            .es_horario_no_regular === 1;
-                        const textoHorario = moment(data, 'HH:mm:ss').format('HH:mm');
+                        const textoHorario = moment(horaRaw, 'HH:mm:ss').format('HH:mm');
 
+                        // Ordenamiento y búsqueda limpios por hora efectiva
+                        if (type === 'sort' || type === 'type' || type === 'filter') {
+                            return textoHorario;
+                        }
+
+                        const esHorarioNoRegular = data.es_horario_no_regular == 1;
+                        const esHorarioInvierno = data.es_horario_invierno == 1;
+
+                        let badges = '';
                         if (esHorarioNoRegular) {
-                            return `
-                                <b>${textoHorario}</b>
-                                <br>
-                                <span class="badge bg-info text-dark ms-1 shadow-sm">
+                            badges += `
+                                <span class="badge bg-warning text-dark shadow-sm me-1">
                                     <i class="fa-solid fa-duotone fa-clock me-1"></i>No regular
-                                </span>
-                            `;
+                                </span>`;
+                        }
+                        if (esHorarioInvierno) {
+                            badges += `
+                                <span class="badge bg-info text-dark shadow-sm">
+                                    <i class="fa-solid fa-duotone fa-snowflake me-1"></i>Invierno
+                                </span>`;
+                        }
+
+                        if (badges) {
+                            return `<b>${textoHorario}</b><div class="mt-1">${badges}</div>`;
                         }
 
                         return textoHorario;
@@ -657,7 +681,7 @@
             autoWidth: false,
             scrollX: true,
         });
-        
+
         vincularSwalCargandoDT(tablaReportes);
 
         // Sincroniza la visibilidad de columnas según los estados marcados y redibuja todo en cascada

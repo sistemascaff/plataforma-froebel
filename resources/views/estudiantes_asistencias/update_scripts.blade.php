@@ -3,6 +3,7 @@
         const idNivelAsignatura = {{ $estudiante_asistencia->lista_asignatura->asignatura->id_nivel }};
         const idGestionPeriodo = {{ $estudiante_asistencia->lista_asignatura->periodo->id_gestion }};
         const idHorarioGuardado = {{ $estudiante_asistencia->id_horario_asignatura }};
+        const esHorarioInvierno = @json($es_horario_invierno);
         const selectHorario = document.getElementById('id_horario_asignatura');
         const switchHorarioNoRegular = document.getElementById('switch_horario_no_regular');
         const contenedorAvisoNoRegular = document.getElementById('contenedor_aviso_no_regular');
@@ -56,8 +57,14 @@
             }
 
             horarios.forEach(h => {
-                const horaInicio = h.hora_inicio ? h.hora_inicio.substring(0, 5) : '';
-                const horaFin = h.hora_fin ? h.hora_fin.substring(0, 5) : '';
+                const inicioRaw = (esHorarioInvierno && h.hora_inicio_invierno) ?
+                    h.hora_inicio_invierno :
+                    h.hora_inicio;
+                const finRaw = (esHorarioInvierno && h.hora_fin_invierno) ?
+                    h.hora_fin_invierno :
+                    h.hora_fin;
+                const horaInicio = inicioRaw ? inicioRaw.substring(0, 5) : '';
+                const horaFin = finRaw ? finRaw.substring(0, 5) : '';
                 const opt = document.createElement('option');
                 opt.value = h.id_horario_asignatura;
                 opt.textContent = `${h.denominacion} (${horaInicio} - ${horaFin}) - [NO REGULAR]`;
@@ -103,8 +110,16 @@
                             !esReceso;
                     });
 
-                    // Orden cronológico por hora_inicio
-                    horariosNivelCache.sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio));
+                    // Orden cronológico considerando horario de invierno
+                    horariosNivelCache.sort((a, b) => {
+                        const inicioA = (esHorarioInvierno && a.hora_inicio_invierno) ?
+                            a.hora_inicio_invierno :
+                            a.hora_inicio;
+                        const inicioB = (esHorarioInvierno && b.hora_inicio_invierno) ?
+                            b.hora_inicio_invierno :
+                            b.hora_inicio;
+                        return (inicioA || '').localeCompare(inicioB || '');
+                    });
 
                     renderizarOpcionesNoRegulares(horariosNivelCache, idPreseleccionar);
                 })

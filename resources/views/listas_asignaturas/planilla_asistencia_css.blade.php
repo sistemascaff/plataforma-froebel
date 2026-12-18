@@ -109,6 +109,17 @@
         border-right: 2.5px solid #212529 !important;
     }
 
+    /* Indicadores sutiles en cabeceras de Horario de Invierno y No Regular (solo web) */
+    .tabla-planilla th.th-horario-invierno {
+        background-color: rgba(13, 202, 240, 0.14) !important;
+        border-top: 2px solid #0dcaf0 !important;
+    }
+
+    .tabla-planilla th.th-horario-no-regular {
+        background-color: rgba(255, 193, 7, 0.18) !important;
+        border-top: 2px solid #ffc107 !important;
+    }
+
     /* Ajuste automático para modo oscuro (Bootstrap 5) */
     [data-bs-theme="dark"] .tabla-planilla th.borde-mes-inicio,
     [data-bs-theme="dark"] .tabla-planilla td.borde-mes-inicio {

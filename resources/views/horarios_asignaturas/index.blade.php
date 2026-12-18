@@ -31,6 +31,8 @@
                             <th>Denominación</th>
                             <th>Hora de inicio</th>
                             <th>Hora de fin</th>
+                            <th>Hora de inicio (invierno)</th>
+                            <th>Hora de fin (invierno)</th>
                             <th>Nivel</th>
                             <th>Gestión</th>
                             <th class="text-center">Estado</th>

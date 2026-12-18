@@ -35,6 +35,8 @@
                     d.id_coordinacion = $('#filter_id_coordinacion').val();
                     d.id_docente = $('#filter_id_docente').val();
                     d.id_periodo = $('#filter_id_periodo').val();
+                    d.es_horario_no_regular = $('#filter_es_horario_no_regular').val();
+                    d.es_horario_invierno = $('#filter_es_horario_invierno').val();
                     if (d.rango_fechas === 'personalizado') {
                         d.fecha_inicio = $('#filter_fecha_inicio').val();
                         d.fecha_fin = $('#filter_fecha_fin').val();
@@ -104,25 +106,42 @@
                     data: "horario_asignatura",
                     className: "align-middle",
                     createdCell: function(td, cellData, rowData, row, col) {
-                        if (rowData.es_horario_no_regular === 1) {
+                        if (rowData.es_horario_no_regular == 1 || rowData.es_horario_invierno == 1) {
                             $(td).addClass('table-info');
                         }
                     },
                     render: function(data, type, row, meta) {
                         if (!data) return '';
 
-                        const esHorarioNoRegular = row.es_horario_no_regular === 1;
-                        const textoHorario =
-                            `${data.denominacion} (${data.hora_inicio} - ${data.hora_fin})`;
+                        const esHorarioNoRegular = row.es_horario_no_regular == 1;
+                        const esHorarioInvierno = row.es_horario_invierno == 1;
 
+                        const horaInicio = (esHorarioInvierno && data.hora_inicio_invierno) ?
+                            data.hora_inicio_invierno :
+                            data.hora_inicio;
+                        const horaFin = (esHorarioInvierno && data.hora_fin_invierno) ?
+                            data.hora_fin_invierno :
+                            data.hora_fin;
+
+                        const textoHorario =
+                        `${data.denominacion} (${horaInicio} - ${horaFin})`;
+
+                        let badges = '';
                         if (esHorarioNoRegular) {
-                            return `
-                                <b>${textoHorario}</b>
-                                <br>
-                                <span class="badge bg-info text-dark ms-1 shadow-sm">
+                            badges += `
+                                <span class="badge bg-warning text-dark shadow-sm me-1">
                                     <i class="fa-solid fa-duotone fa-clock me-1"></i>No regular
-                                </span>
-                            `;
+                                </span>`;
+                        }
+                        if (esHorarioInvierno) {
+                            badges += `
+                                <span class="badge bg-info text-dark shadow-sm">
+                                    <i class="fa-solid fa-duotone fa-snowflake me-1"></i>Invierno
+                                </span>`;
+                        }
+
+                        if (badges) {
+                            return `<b>${textoHorario}</b><div class="mt-1">${badges}</div>`;
                         }
 
                         return textoHorario;

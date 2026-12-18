@@ -76,10 +76,15 @@
         <input type="hidden" name="id_lista_asignatura" value="{{ $lista_asignatura->id_lista_asignatura }}">
 
         <div class="card shadow-sm mb-4">
-            <div class="card-header p-3 d-flex justify-content-between align-items-center">
+            <div class="card-header p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="fw-bold mb-0 text-info">
                     <i class="fa-duotone fa-info-circle me-1"></i>Horario, fecha y modalidad de asistencia
                 </h5>
+                @if ($es_horario_invierno)
+                    <span class="badge bg-info text-dark px-3 py-2 shadow-sm">
+                        <i class="fa-solid fa-duotone fa-snowflake me-1"></i>Horario de Invierno Activo
+                    </span>
+                @endif
             </div>
             <div class="card-body">
                 <div class="row g-3 align-items-end">
@@ -98,12 +103,22 @@
                         </p>
                         <select class="form-select" name="id_horario" id="id_horario_asignatura" required>
                             @foreach ($horarios as $horario)
+                                @php
+                                    $horaInicio =
+                                        $es_horario_invierno && !empty($horario->hora_inicio_invierno)
+                                            ? $horario->hora_inicio_invierno
+                                            : $horario->hora_inicio;
+                                    $horaFin =
+                                        $es_horario_invierno && !empty($horario->hora_fin_invierno)
+                                            ? $horario->hora_fin_invierno
+                                            : $horario->hora_fin;
+                                @endphp
                                 <option value="{{ $horario->id_horario_asignatura }}"
                                     data-dia="{{ $horario->pivot->dia_semana }}">
                                     {{ helper_dia_semana_a_nombre($horario->pivot->dia_semana) }}
                                     {{ $horario->denominacion }}
-                                    ({{ date('H:i', strtotime($horario->hora_inicio)) }} -
-                                    {{ date('H:i', strtotime($horario->hora_fin)) }})
+                                    ({{ date('H:i', strtotime($horaInicio)) }} -
+                                    {{ date('H:i', strtotime($horaFin)) }})
                                 </option>
                             @endforeach
                         </select>
