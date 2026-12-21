@@ -380,16 +380,18 @@
                 processData: false,
                 contentType: false,
                 success: function(response) {
+                    $('#modal-formulario').modal('hide');
+                    btn.prop('disabled', false);
+                    btn.html('<i class="fa-solid fa-duotone fa-save me-1"></i>Guardar');
+
                     Swal.fire({
                         theme: localStorage.getItem('theme') || 'dark',
                         title: 'Éxito',
                         text: response.message,
                         icon: 'success'
+                    }).then(() => {
+                        $('#dataTable').DataTable().ajax.reload(null, false);
                     });
-                    $('#modal-formulario').modal('hide');
-                    $('#dataTable').DataTable().ajax.reload();
-                    btn.prop('disabled', false);
-                    btn.html('<i class="fa-solid fa-duotone fa-save me-1"></i>Guardar');
                 },
                 error: function(xhr) {
                     let respuesta = {};
@@ -460,8 +462,10 @@
                                 title: 'Actualizado',
                                 text: response.message,
                                 icon: 'success'
+                            }).then(() => {
+                                $('#dataTable').DataTable().ajax.reload(
+                                    null, false);
                             });
-                            $('#dataTable').DataTable().ajax.reload();
                         },
                         error: function() {
                             Swal.fire({

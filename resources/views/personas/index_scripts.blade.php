@@ -2,6 +2,38 @@
     const URL_BASE = "{{ URL::to('/') }}";
 
     $(document).ready(function() {
+        function actualizarVisibilidadAcceso(tipoPerfil, esEdicion = false) {
+            const form = $('#form-crear-o-editar');
+            const esServicios = tipoPerfil === 'PERSONAL DE SERVICIOS';
+
+            if (esServicios) {
+                $('#card-datos-acceso').hide();
+                form.find('input[name="correo"]').val('').removeAttr('required');
+                form.find('input[name="contrasenha"]').val('').removeAttr('required');
+                form.find('input[name="confirmar_contrasenha"]').val('').removeAttr('required');
+                form.find('input[name="foto_perfil"]').val('');
+                $('#preview_foto_perfil').attr('src', '#').hide();
+            } else {
+                $('#card-datos-acceso').show();
+                form.find('input[name="correo"]').attr('required', true);
+
+                if (esEdicion) {
+                    form.find('input[name="contrasenha"]').removeAttr('required');
+                    form.find('input[name="confirmar_contrasenha"]').removeAttr('required');
+                    $('#label-contrasenha-requerida, #label-confirmar-requerida').hide();
+                } else {
+                    form.find('input[name="contrasenha"]').attr('required', true);
+                    form.find('input[name="confirmar_contrasenha"]').attr('required', true);
+                    $('#label-contrasenha-requerida, #label-confirmar-requerida').show();
+                }
+            }
+        }
+
+        $('#tipo_perfil').on('change', function() {
+            const esEdicion = $('#form-crear-o-editar input[name="id_persona"]').val() != 0;
+            actualizarVisibilidadAcceso($(this).val(), esEdicion);
+        });
+
         // Preview de foto
         $('#foto_perfil').on('change', function() {
             const file = this.files[0];
@@ -28,6 +60,7 @@
                 },
                 data: function(d) {
                     d.estado = $('#filter_estado').val();
+                    d.tipo_perfil = $('#filter_tipo_perfil').val();
                 },
                 error: function(xhr, error, thrown) {
                     console.error("Error al cargar los datos:", error);
@@ -87,6 +120,7 @@
                 },
                 {
                     data: "usuario.url_foto_perfil",
+                    defaultContent: null,
                     className: "text-center align-middle",
                     orderable: false,
                     searchable: false,
@@ -150,15 +184,20 @@
                 },
                 {
                     data: "usuario.correo",
-                    className: "align-middle"
+                    defaultContent: null,
+                    className: "align-middle",
+                    render: function(data) {
+                        return data || '<span class="text-muted fst-italic">No aplica</span>';
+                    }
                 },
                 {
                     data: "usuario.tiene_acceso",
+                    defaultContent: null,
                     className: "text-center align-middle",
                     render: function(data) {
                         if (data == 1) return '<span class="badge bg-success">SI</span>';
                         if (data == 0) return '<span class="badge bg-danger">NO</span>';
-                        return '<span class="badge bg-warning">DESCONOCIDO</span>';
+                        return '<span class="badge bg-secondary">NO APLICA</span>';
                     }
                 },
                 {
@@ -231,10 +270,9 @@
             form.find('input[name="id_persona"]').val(0);
             form[0].reset();
 
+            form.find('select[name="tipo_perfil"]').prop('disabled', false);
             $('#preview_foto_perfil').attr('src', '#').hide();
-            form.find('input[name="contrasenha"]').attr('required', true);
-            form.find('input[name="confirmar_contrasenha"]').attr('required', true);
-            $('#label-contrasenha-requerida, #label-confirmar-requerida').show();
+            actualizarVisibilidadAcceso('', false);
 
             document.getElementById('modal-formulario-titulo').innerHTML =
                 '<i class="fa-solid fa-duotone fa-user-plus me-2"></i>CREAR PERSONAL';
@@ -260,17 +298,22 @@
                 form.find('select[name="idioma"]').val(d.idioma);
                 form.find('input[name="celular"]').val(d.celular);
                 form.find('input[name="telefono"]').val(d.telefono);
-                form.find('select[name="tipo_perfil"]').val(d.tipo_perfil);
 
-                const foto = (d.usuario && d.usuario.url_foto_perfil !== '') ? URL_BASE + '/' +
-                    d.usuario.url_foto_perfil : URL_BASE + '/public/img/user.png';
-                $('#preview_foto_perfil').attr('src', foto).show();
-                form.find('input[name="foto_perfil"]').val('');
-                form.find('input[name="correo"]').val(d.usuario ? d.usuario.correo : '');
+                // Solo lectura en edición
+                form.find('select[name="tipo_perfil"]').val(d.tipo_perfil).prop('disabled',
+                    true);
 
-                form.find('input[name="contrasenha"]').val('').removeAttr('required');
-                form.find('input[name="confirmar_contrasenha"]').val('').removeAttr('required');
-                $('#label-contrasenha-requerida, #label-confirmar-requerida').hide();
+                actualizarVisibilidadAcceso(d.tipo_perfil, true);
+
+                if (d.tipo_perfil !== 'PERSONAL DE SERVICIOS') {
+                    const foto = (d.usuario && d.usuario.url_foto_perfil) ? URL_BASE + '/' +
+                        d.usuario.url_foto_perfil : URL_BASE + '/public/img/user.png';
+                    $('#preview_foto_perfil').attr('src', foto).show();
+                    form.find('input[name="foto_perfil"]').val('');
+                    form.find('input[name="correo"]').val(d.usuario ? d.usuario.correo : '');
+                    form.find('input[name="contrasenha"]').val('');
+                    form.find('input[name="confirmar_contrasenha"]').val('');
+                }
 
                 document.getElementById('modal-formulario-titulo').innerHTML =
                     '<i class="fa-solid fa-duotone fa-user-pen me-2"></i>EDITAR PERSONAL';
@@ -302,16 +345,18 @@
                 processData: false,
                 contentType: false,
                 success: function(response) {
+                    $('#modal-formulario').modal('hide');
+                    btn.prop('disabled', false);
+                    btn.html('<i class="fa-solid fa-duotone fa-save me-1"></i>Guardar');
+
                     Swal.fire({
                         theme: localStorage.getItem('theme') || 'dark',
                         title: 'Éxito',
                         text: response.message,
                         icon: 'success'
+                    }).then(() => {
+                        $('#dataTable').DataTable().ajax.reload(null, false);
                     });
-                    $('#modal-formulario').modal('hide');
-                    $('#dataTable').DataTable().ajax.reload();
-                    btn.prop('disabled', false).html(
-                        '<i class="fa-solid fa-duotone fa-save me-1"></i>Guardar');
                 },
                 error: function(xhr) {
                     let respuesta = {};
@@ -370,16 +415,20 @@
                         },
                         success: function(response) {
                             Swal.fire({
-                                theme: localStorage.getItem('theme') || 'dark',
+                                theme: localStorage.getItem('theme') ||
+                                    'dark',
                                 title: 'Actualizado',
                                 text: response.message,
                                 icon: 'success'
+                            }).then(() => {
+                                $('#dataTable').DataTable().ajax.reload(
+                                    null, false);
                             });
-                            $('#dataTable').DataTable().ajax.reload();
                         },
                         error: function() {
                             Swal.fire({
-                                theme: localStorage.getItem('theme') || 'dark',
+                                theme: localStorage.getItem('theme') ||
+                                    'dark',
                                 title: 'Error',
                                 text: `No se pudo ${accion} al personal`,
                                 icon: 'error'

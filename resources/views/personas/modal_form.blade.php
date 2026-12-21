@@ -81,6 +81,9 @@
                                         <option value="DIRECTOR">DIRECTOR</option>
                                         <option value="SECRETARIA ACADEMICA">SECRETARIA ACADEMICA</option>
                                         <option value="BIBLIOTECARIA">BIBLIOTECARIA</option>
+                                        <option value="REGENTE">REGENTE</option>
+                                        {{-- Si el perfil es PERSONAL DE SERVICIOS, no se debe exigir correo y contraseña --}}
+                                        <option value="PERSONAL DE SERVICIOS">PERSONAL DE SERVICIOS</option>
                                     </select>
                                 </div>
 
@@ -122,7 +125,7 @@
                         </div>
                     </div>
 
-                    <div class="card shadow-sm mb-2">
+                    <div class="card shadow-sm mb-2" id="card-datos-acceso">
                         <div class="card-body">
                             <h5 class="text-warning text-darken border-bottom pb-2 mb-3">
                                 <i class="fa-solid fa-key me-2"></i>Datos de Acceso

@@ -40,7 +40,7 @@
                 <div class="card-body text-center pt-4">
                     <img class="rounded-circle img-thumbnail shadow-sm mb-3 zoomable-image"
                         style="width: 160px; height: 160px; object-fit: cover;" alt="Foto de perfil"
-                        src="{{ URL::to('/') }}/{{ $persona->usuario->url_foto_perfil }}">
+                        src="{{ URL::to('/') }}/{{ $persona->usuario?->url_foto_perfil ?: 'public/img/user.png' }}">
 
                     <h4 class="fw-bold mb-1 text-primary">
                         {{ $persona->nombres_apellidos }}
@@ -62,32 +62,47 @@
                     <i class="fa-solid fa-duotone fa-key me-2"></i>Datos de Acceso
                 </div>
                 <ul class="list-group list-group-flush">
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted">Correo:</span>
-                        <span class="fw-bold">{{ $persona->usuario->correo }}</span>
-                    </li>
+                    @if ($persona->usuario)
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Correo:</span>
+                            <span class="fw-bold">{{ $persona->usuario->correo ?: 'Sin asignar' }}</span>
+                        </li>
 
-                    {{-- Contraseña visible solo para ADMINISTRADOR --}}
-                    @if (Auth::user()->persona?->tipo_perfil === 'ADMINISTRADOR' && Auth::user()->id_persona !== $persona->id_persona)
-                        <li class="list-group-item flex-column align-items-start border-warning border-start border-4">
-                            <div class="d-flex justify-content-between w-100 mb-1">
-                                <span class="text-muted">Contraseña:</span>
-                                <span
-                                    class="fw-bold text-muted">{{ helper_decrypt($persona->usuario->contrasenha) }}</span>
-                            </div>
-                            <small class="text-warning-emphasis"><i class="fa-solid fa-duotone fa-circle-info"></i> Visible
-                                solo para ADMINISTRADOR</small>
+                        {{-- Contraseña visible solo para ADMINISTRADOR --}}
+                        @if (Auth::user()->persona?->tipo_perfil === 'ADMINISTRADOR' &&
+                                Auth::user()->id_persona !== $persona->id_persona &&
+                                !empty($persona->usuario->contrasenha))
+                            <li class="list-group-item flex-column align-items-start border-warning border-start border-4">
+                                <div class="d-flex justify-content-between w-100 mb-1">
+                                    <span class="text-muted">Contraseña:</span>
+                                    <span
+                                        class="fw-bold text-muted">{{ helper_decrypt($persona->usuario->contrasenha) }}</span>
+                                </div>
+                                <small class="text-warning-emphasis"><i class="fa-solid fa-duotone fa-circle-info"></i>
+                                    Visible
+                                    solo para ADMINISTRADOR</small>
+                            </li>
+                        @endif
+
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Acceso al sistema:</span>
+                            @if ($persona->usuario->tiene_acceso)
+                                <span class="badge bg-success rounded-pill px-3">SÍ</span>
+                            @else
+                                <span class="badge bg-danger rounded-pill px-3">NO</span>
+                            @endif
+                        </li>
+                    @else
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Acceso al sistema:</span>
+                            <span class="badge bg-secondary rounded-pill px-3">NO APLICA</span>
+                        </li>
+                        <li class="list-group-item text-muted small">
+                            <i class="fa-solid fa-duotone fa-circle-info me-1"></i>
+                            Este perfil no requiere credenciales ni acceso a la plataforma.
                         </li>
                     @endif
 
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted">Acceso al sistema:</span>
-                        @if ($persona->usuario->tiene_acceso)
-                            <span class="badge bg-success rounded-pill px-3">SÍ</span>
-                        @else
-                            <span class="badge bg-danger rounded-pill px-3">NO</span>
-                        @endif
-                    </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted">Perfil:</span>
                         <span class="fw-bold text-secondary">{{ $persona->tipo_perfil }}</span>

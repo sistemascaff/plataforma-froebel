@@ -115,6 +115,10 @@ class Persona extends Model
         return $this::with('usuario', 'creado:id_usuario,correo', 'modificado:id_usuario,correo', 'eliminado:id_usuario,correo')
             ->whereNotIn('tipo_perfil', ['DIRECTOR DE NIVEL', 'COORDINADOR', 'DOCENTE', 'ESTUDIANTE'])
             ->when(
+                $filtros['tipo_perfil'] ?? null,
+                fn($q) => $q->where('personas.tipo_perfil', $filtros['tipo_perfil'])
+            )
+            ->when(
                 isset($filtros['estado']),
                 fn($q) => $q->where('personas.estado', $filtros['estado'])
             )

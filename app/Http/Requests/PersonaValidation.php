@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Persona;
 use App\Models\Usuario;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,13 @@ class PersonaValidation extends FormRequest
         $id_persona = $this->route('persona');
         $isUpdate   = $this->isMethod('PUT') || $this->isMethod('PATCH') || $id_persona !== null;
 
+        // Determinar el perfil real (en update se toma de la BD porque el select es solo lectura)
+        $tipoPerfilActual = $isUpdate && $id_persona
+            ? Persona::where('id_persona', $id_persona)->value('tipo_perfil')
+            : $this->input('tipo_perfil');
+
+        $esPersonalServicios = $tipoPerfilActual === 'PERSONAL DE SERVICIOS';
+
         // Para validar correo único en usuarios, excluyendo el registro actual si es actualización
         $correoUnico = $isUpdate && $id_persona
             ? Rule::unique('usuarios', 'correo')
@@ -29,7 +37,25 @@ class PersonaValidation extends FormRequest
             )
             : Rule::unique('usuarios', 'correo')->where('estado', 1);
 
-        return [
+        $reglasUsuario = $esPersonalServicios
+            ? [
+                'correo'                => ['nullable'],
+                'contrasenha'           => ['nullable'],
+                'confirmar_contrasenha' => ['nullable'],
+                'foto_perfil'           => ['nullable'],
+            ]
+            : [
+                'correo'                => ['required', 'email', 'max:60', $correoUnico],
+                'contrasenha'           => $isUpdate
+                    ? ['nullable', 'string', 'min:8', 'max:60']
+                    : ['required', 'string', 'min:8', 'max:60'],
+                'confirmar_contrasenha' => $isUpdate
+                    ? ['nullable', 'string', 'same:contrasenha']
+                    : ['required', 'string', 'same:contrasenha'],
+                'foto_perfil'           => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ];
+
+        return array_merge([
             // --- Persona ---
             'apellido_paterno'         => ['nullable', 'string', 'max:50', 'required_without:apellido_materno'],
             'apellido_materno'         => ['nullable', 'string', 'max:50', 'required_without:apellido_paterno'],
@@ -43,19 +69,11 @@ class PersonaValidation extends FormRequest
             'celular'                  => ['nullable', 'string', 'max:20'],
             'telefono'                 => ['nullable', 'string', 'max:20'],
 
-            // Perfil específico de PersonaController (ADMINISTRADOR, GERENTE GENERAL, DIRECTOR, etc.)
-            'tipo_perfil'              => ['required', 'string', 'max:50'],
-
-            // --- Usuario ---
-            'correo'                   => ['required', 'email', 'max:60', $correoUnico],
-            'contrasenha'              => $isUpdate
-                ? ['nullable', 'string', 'min:8', 'max:60']
-                : ['required', 'string', 'min:8', 'max:60'],
-            'confirmar_contrasenha'    => $isUpdate
-                ? ['nullable', 'string', 'same:contrasenha']
-                : ['required', 'string', 'same:contrasenha'],
-            'foto_perfil'              => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ];
+            // En update no es obligatorio porque el campo es solo lectura y no se modifica
+            'tipo_perfil'              => $isUpdate
+                ? ['nullable', 'string', 'max:25']
+                : ['required', 'string', 'max:25'],
+        ], $reglasUsuario);
     }
 
     public function messages(): array

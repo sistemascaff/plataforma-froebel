@@ -15,6 +15,15 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label for="filter_tipo_perfil" class="form-label text-muted fw-bold">Tipo de perfil:</label>
+                <select class="form-select" id="filter_tipo_perfil">
+                    <option value="">Todos</option>
+                    @foreach ($tipos_perfil as $tipo_perfil)
+                        <option value="{{ $tipo_perfil }}">{{ $tipo_perfil }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
                 <button type="button" class="btn btn-primary w-100 shadow-sm" id="btn-filtrar">
                     <i class="fa-duotone fa-search me-1"></i>Filtrar
                 </button>
